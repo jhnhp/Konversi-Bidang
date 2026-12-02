@@ -5,8 +5,8 @@ Alat bantu web statis (100% *client-side* di browser) untuk Geoportal IGT-PR:
 1. **Memeriksa file `.zip` Shapefile (`.shp`, `.shx`, `.dbf`, `.prj`)** — jumlah bidang, sistem koordinat (WGS 84 / EPSG:4326), dan keunikan kolom `id_bidang` / `ID` (termasuk deteksi pola duplikat hasil *Spatial Join* `NIB` ↔ `NIB_1`).
 2. **Membuat ID bidang unik** untuk setiap poligon tanpa mengubah atribut maupun geometri lainnya.
 3. **Menghasilkan 2 file ZIP berpasangan** dengan ID yang 100% sinkron:
-   - **`<nama>_baseline.zip`** — SHP ber-geometri utuh + ID unik, diunggah ke **Dashboard → Master Data IGT → Baseline** pada baris **`BASELINE BIDANG TANAH`** via tombol **ikon awan hijau (Upload Batch SHP)**.
-   - **`<nama>_no_geom.zip`** — SHP tanpa geometri (*Null Shape*, 12 byte/fitur + `.dbf` identik + `.prj` WGS 84), diunggah ke **Kompilasi Data** (`/direktorat/kompilasi-data`).
+   - **`<nama>_baseline.zip`** — SHP ringkas berisi **geometri poligon + kolom ID unik saja** (tanpa kolom atribut lain sehingga jauh lebih ringan; opsional bisa menyertakan semua atribut), diunggah ke **Dashboard → Master Data IGT → Baseline** pada baris **`BASELINE BIDANG TANAH`** via tombol **ikon awan hijau (Upload Batch SHP)**.
+   - **`<nama>_no_geom.zip`** — SHP tanpa geometri (*Null Shape*, 12 byte/fitur + `.dbf` atribut lengkap dengan ID yang identik + `.prj` WGS 84), diunggah ke **Kompilasi Data** (`/direktorat/kompilasi-data`).
 
 ![Tombol Upload Batch SHP pada BASELINE BIDANG TANAH](assets/img/upload-batch-baseline.jpg)
 

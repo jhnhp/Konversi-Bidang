@@ -35,6 +35,8 @@
   const sectionOptions = document.getElementById("sectionOptions");
   const optBaseline = document.getElementById("optBaseline");
   const optNoGeom = document.getElementById("optNoGeom");
+  const optBaselineIdOnly = document.getElementById("optBaselineIdOnly");
+  const wrapBaselineIdOnly = document.getElementById("wrapBaselineIdOnly");
   const optKeepOwner = document.getElementById("optKeepOwner");
   const wrapKeepOwner = document.getElementById("wrapKeepOwner");
   const optionHint = document.getElementById("optionHint");
@@ -101,6 +103,7 @@
   function updateOptionState() {
     const mode = getSelectedMode();
     wrapKeepOwner.classList.toggle("hidden", mode === "regenerate_id");
+    wrapBaselineIdOnly.classList.toggle("hidden", !optBaseline.checked);
     const wantAny = optBaseline.checked || optNoGeom.checked;
     btnConvert.disabled = !currentInspection || !wantAny;
 
@@ -360,6 +363,7 @@
           keepSpatialJoinOwner: optKeepOwner.checked,
           generateBaseline: optBaseline.checked,
           generateNoGeom: optNoGeom.checked,
+          baselineIdOnly: optBaselineIdOnly.checked,
           outputType: "blob",
           onProgress: (label, pct) => {
             progressText.textContent = label;
@@ -395,14 +399,17 @@
 
       const box = document.createElement("div");
       box.className = "download-box is-primary";
+      const baseDesc = result.baselineIdOnly
+        ? `Hanya berisi <strong>geometri poligon + kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code> unik</strong> (<code>.dbf</code> menyusut jadi ${formatBytes(result.baselineDbfSize)}). Unggah di <strong>Admin → Master Data IGT → Baseline</strong> (ikon awan hijau).`
+        : `Geometri poligon utuh + semua atribut dengan kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code> unik. Unggah di <strong>Admin → Master Data IGT → Baseline</strong> (ikon awan hijau).`;
       box.innerHTML = `
         <div>
           <h3 class="download-title">
-            <span>SHP Baseline (Dengan Geometri)</span>
+            <span>SHP Baseline (${result.baselineIdOnly ? "Geometri + ID" : "Dengan Geometri"})</span>
             <span class="pill pill-info">${formatBytes(result.baseline.size)}</span>
           </h3>
           <div class="download-filename">${escapeHtml(result.baseline.fileName)}</div>
-          <p class="download-desc">Geometri poligon 100% utuh + kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code> unik. Unggah di <strong>Admin → Master Data IGT → Baseline</strong>.</p>
+          <p class="download-desc">${baseDesc}</p>
         </div>
         <button type="button" class="btn btn-primary">Unduh ZIP Baseline</button>
       `;

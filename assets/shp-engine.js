@@ -736,6 +736,53 @@
   }
 
   /**
+   * Builds a minimal dBASE III (.dbf) containing ONLY the unique ID column,
+   * making *_baseline.zip drastically smaller and faster to import into baseline_features.
+   */
+  function writeIdOnlyDbf(numRecords, colName, values, ldid) {
+    const cleanColName = String(colName).slice(0, 10);
+    let maxValLen = 32;
+    for (let i = 0; i < values.length; i++) {
+      if (values[i].length > maxValLen) maxValLen = values[i].length;
+    }
+    const fieldLen = Math.min(254, Math.max(36, maxValLen));
+    const headerLength = 32 + 32 + 1; // 65 bytes
+    const recordLength = 1 + fieldLen;
+    const totalSize = headerLength + numRecords * recordLength + 1; // +1 EOF
+
+    const out = new Uint8Array(totalSize);
+    const view = new DataView(out.buffer);
+    const now = new Date();
+
+    out[0] = 0x03; // dBASE III without memo
+    out[1] = (now.getFullYear() - 1900) & 0xff;
+    out[2] = (now.getMonth() + 1) & 0xff;
+    out[3] = now.getDate() & 0xff;
+    view.setUint32(4, numRecords, true);
+    view.setUint16(8, headerLength, true);
+    view.setUint16(10, recordLength, true);
+    out[29] = typeof ldid === "number" ? ldid : 0x00;
+
+    // Single field descriptor at offset 32
+    for (let k = 0; k < Math.min(10, cleanColName.length); k++) {
+      out[32 + k] = cleanColName.charCodeAt(k) & 0x7f;
+    }
+    out[32 + 11] = "C".charCodeAt(0);
+    out[32 + 16] = fieldLen & 0xff;
+    out[32 + 17] = 0;
+    out[headerLength - 1] = 0x0d; // header terminator
+
+    for (let i = 0; i < numRecords; i++) {
+      const recStart = headerLength + i * recordLength;
+      out[recStart] = 0x20; // active record
+      writeAsciiPadded(out, recStart + 1, values[i], fieldLen);
+    }
+
+    out[totalSize - 1] = 0x1a; // EOF
+    return out;
+  }
+
+  /**
    * Builds a valid ESRI Shapefile (.shp + .shx) with header Shape Type = Polygon (5)
    * and every record encoded as Null Shape (type 0, 4 bytes content = 12 bytes/record).
    * Matches `ogr2ogr -f "ESRI Shapefile" -nlt POLYGON -sql "SELECT ..., CAST(NULL AS BLOB) AS geometry"`
@@ -782,6 +829,7 @@
     const opts = options || {};
     const generateBaseline = opts.generateBaseline !== false;
     const generateNoGeom = opts.generateNoGeom !== false;
+    const baselineIdOnly = opts.baselineIdOnly !== false; // default: true (geometri + ID saja)
     const outputType = opts.outputType || "uint8array"; // 'blob' in browser, 'uint8array' in Node
     const onProgress = typeof opts.onProgress === "function" ? opts.onProgress : function () {};
 
@@ -789,13 +837,32 @@
     onProgress("Menyiapkan ID unik untuk setiap bidang...", 15);
     const idPlan = planUniqueIds(raw.dbf, opts);
 
-    onProgress("Menulis ulang tabel atribut (.dbf)...", 35);
-    const fixedDbfBytes = writeDbfWithColumn(
-      raw.dbfBytes,
-      raw.dbf,
-      idPlan.targetColumnName,
-      idPlan.finalValues
-    );
+    let fullDbfBytes = null;
+    let baselineDbfBytes = null;
+
+    if (generateNoGeom || (generateBaseline && !baselineIdOnly)) {
+      onProgress("Menulis ulang tabel atribut lengkap (.dbf)...", 35);
+      fullDbfBytes = writeDbfWithColumn(
+        raw.dbfBytes,
+        raw.dbf,
+        idPlan.targetColumnName,
+        idPlan.finalValues
+      );
+    }
+
+    if (generateBaseline) {
+      if (baselineIdOnly) {
+        onProgress("Membuat tabel .dbf ringkas (hanya kolom ID) untuk Baseline...", 45);
+        baselineDbfBytes = writeIdOnlyDbf(
+          raw.dbf.numRecords,
+          idPlan.targetColumnName,
+          idPlan.finalValues,
+          raw.dbf.ldid
+        );
+      } else {
+        baselineDbfBytes = fullDbfBytes;
+      }
+    }
 
     const baseLayerName = inspection.layerName;
     const cpgContent = raw.cpgText && raw.cpgText.trim() ? raw.cpgText : "UTF-8";
@@ -808,15 +875,15 @@
     let baselineSize = 0;
 
     if (generateBaseline) {
-      onProgress("Mengemas ZIP Baseline (dengan geometri)...", 55);
+      onProgress("Mengemas ZIP Baseline (dengan geometri)...", 60);
       const zBase = new JSZipImpl();
       const baseStem = `${baseLayerName}_baseline`;
       zBase.file(`${baseStem}.shp`, raw.shpBytes);
       zBase.file(`${baseStem}.shx`, raw.shxBytes);
-      zBase.file(`${baseStem}.dbf`, fixedDbfBytes);
+      zBase.file(`${baseStem}.dbf`, baselineDbfBytes);
       zBase.file(`${baseStem}.prj`, prjForBaseline);
       zBase.file(`${baseStem}.cpg`, cpgContent);
-      if (xmlContent) {
+      if (xmlContent && !baselineIdOnly) {
         zBase.file(`${baseStem}.shp.xml`, xmlContent);
       }
       baselineZip = await zBase.generateAsync({
@@ -833,13 +900,13 @@
     let noGeomSize = 0;
 
     if (generateNoGeom) {
-      onProgress("Mengemas ZIP Kompilasi Tanpa Geometri (no_geom)...", 80);
+      onProgress("Mengemas ZIP Kompilasi Tanpa Geometri (no_geom)...", 82);
       const { shp: nullShp, shx: nullShx } = buildNullShapeFiles(raw.dbf.numRecords);
       const zNoGeom = new JSZipImpl();
       const noGeomStem = `${baseLayerName}_no_geom`;
       zNoGeom.file(`${noGeomStem}.shp`, nullShp);
       zNoGeom.file(`${noGeomStem}.shx`, nullShx);
-      zNoGeom.file(`${noGeomStem}.dbf`, fixedDbfBytes);
+      zNoGeom.file(`${noGeomStem}.dbf`, fullDbfBytes);
       zNoGeom.file(`${noGeomStem}.prj`, prjForNoGeom);
       zNoGeom.file(`${noGeomStem}.cpg`, cpgContent);
       noGeomZip = await zNoGeom.generateAsync({
@@ -855,7 +922,9 @@
 
     return {
       idPlan,
-      fixedDbfSize: fixedDbfBytes.byteLength,
+      baselineIdOnly,
+      baselineDbfSize: baselineDbfBytes ? baselineDbfBytes.byteLength : 0,
+      fixedDbfSize: fullDbfBytes ? fullDbfBytes.byteLength : 0,
       baseline: generateBaseline
         ? {
             fileName: baselineFileName,
@@ -879,6 +948,7 @@
     buildOutputZips,
     parseDbf,
     writeDbfWithColumn,
+    writeIdOnlyDbf,
     buildNullShapeFiles,
     planUniqueIds,
     analyzeColumnUniqueness,

@@ -157,11 +157,15 @@
       <div class="checkbox-row">
         <label class="checkbox-label">
           <input type="checkbox" id="optBaseline" checked />
-          <span>Buat ZIP Baseline (<code>*_baseline.zip</code>) <small>— dengan geometri utuh</small></span>
+          <span>Buat ZIP Baseline (<code>*_baseline.zip</code>) <small>— geometri + ID saja (ringan)</small></span>
         </label>
         <label class="checkbox-label">
           <input type="checkbox" id="optNoGeom" checked />
-          <span>Buat ZIP Tanpa Geometri (<code>*_no_geom.zip</code>) <small>— ringan, untuk kompilasi</small></span>
+          <span>Buat ZIP Tanpa Geometri (<code>*_no_geom.zip</code>) <small>— atribut lengkap tanpa geometri</small></span>
+        </label>
+        <label class="checkbox-label" id="wrapBaselineIdOnly">
+          <input type="checkbox" id="optBaselineIdOnly" checked />
+          <span>Hanya simpan geometri &amp; kolom ID di ZIP Baseline <small>(buang kolom atribut lain agar ringan)</small></span>
         </label>
         <label class="checkbox-label" id="wrapKeepOwner">
           <input type="checkbox" id="optKeepOwner" checked />
@@ -239,19 +243,19 @@
         <div class="guide-pair-card is-baseline">
           <h3>
             <span>1. File <code>*_baseline.zip</code></span>
-            <span class="pill pill-info">Ada Geometri</span>
+            <span class="pill pill-info">Geometri + ID Saja</span>
           </h3>
           <p>
-            Diunggah ke menu <strong>Master Data IGT → Baseline</strong> (Superadmin) pada baris <strong><code>BASELINE BIDANG TANAH</code></strong>. Berisi poligon bidang lengkap dengan <code>ID</code> unik sebagai acuan geometri.
+            Diunggah ke menu <strong>Master Data IGT → Baseline</strong> (Superadmin) pada baris <strong><code>BASELINE BIDANG TANAH</code></strong>. Hanya berisi <strong>poligon geometri dan kolom <code>ID</code> unik</strong> (tanpa atribut lain) sehingga ringan &amp; cepat diimpor.
           </p>
         </div>
         <div class="guide-pair-card is-nogeom">
           <h3>
             <span>2. File <code>*_no_geom.zip</code></span>
-            <span class="pill pill-success">Tanpa Geometri</span>
+            <span class="pill pill-success">Atribut Lengkap (No-Geom)</span>
           </h3>
           <p>
-            Diunggah ke menu <strong>Kompilasi Data</strong> (Direktorat / Operator). Hanya berisi tabel atribut dengan <code>ID</code> unik yang sama persis, sehingga jauh lebih ringan dan otomatis mengambil geometri dari Baseline.
+            Diunggah ke menu <strong>Kompilasi Data</strong> (Direktorat / Operator). Berisi <strong>seluruh tabel atribut</strong> + kolom <code>ID</code> unik yang sama persis tanpa geometri, lalu otomatis menautkan geometri dari Baseline.
           </p>
         </div>
       </div>

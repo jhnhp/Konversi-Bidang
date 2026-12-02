@@ -73,12 +73,21 @@ async function run() {
 
   assert.equal(inspection.numRecords, origGeoJson.features.length, "Jumlah fitur harus sama dengan ogr2ogr");
 
-  for (const mode of ["fix_id", "add_id_bidang", "regenerate_id"]) {
-    console.log(`\n--- Testing mode: ${mode} ---`);
+  const cases = [
+    { mode: "fix_id", baselineIdOnly: true },
+    { mode: "add_id_bidang", baselineIdOnly: true },
+    { mode: "regenerate_id", baselineIdOnly: true },
+    { mode: "fix_id", baselineIdOnly: false },
+  ];
+
+  for (const { mode, baselineIdOnly } of cases) {
+    const tag = `${mode}${baselineIdOnly ? "_idonly" : "_fullattr"}`;
+    console.log(`\n--- Testing: ${tag} ---`);
     const out = await Engine.buildOutputZips(
       inspection,
       {
         mode,
+        baselineIdOnly,
         keepSpatialJoinOwner: true,
         generateBaseline: true,
         generateNoGeom: true,
@@ -90,8 +99,8 @@ async function run() {
     assert.ok(out.baseline && out.noGeom, "Kedua ZIP harus terbentuk");
     assert.equal(out.idPlan.stats.uniqueTotal, inspection.numRecords);
 
-    const baseRes = readZipAsGeoJson(out.baseline.data, `${mode}-baseline`);
-    const noGeomRes = readZipAsGeoJson(out.noGeom.data, `${mode}-nogeom`);
+    const baseRes = readZipAsGeoJson(out.baseline.data, `${tag}-baseline`);
+    const noGeomRes = readZipAsGeoJson(out.noGeom.data, `${tag}-nogeom`);
 
     assert.equal(baseRes.gj.features.length, inspection.numRecords, "Baseline jumlah fitur cocok");
     assert.equal(noGeomRes.gj.features.length, inspection.numRecords, "No-geom jumlah fitur cocok");
@@ -104,6 +113,15 @@ async function run() {
 
     // Verify target ID column uniqueness & 100% parity between baseline and no_geom
     const targetCol = out.idPlan.targetColumnName;
+    const basePropKeys = Object.keys(baseRes.gj.features[0].properties);
+    if (baselineIdOnly) {
+      assert.deepEqual(
+        basePropKeys.map((k) => k.toLowerCase()),
+        [targetCol.toLowerCase()],
+        "Baseline mode idOnly harus hanya memiliki 1 kolom ID"
+      );
+    }
+
     const baseIds = baseRes.gj.features.map((f) => {
       const key = Object.keys(f.properties).find((k) => k.toLowerCase() === targetCol.toLowerCase());
       return String(f.properties[key] || "").trim().toUpperCase();
@@ -117,20 +135,24 @@ async function run() {
     assert.ok(baseIds.every((id) => id.length >= 1), "Tidak boleh ada ID kosong");
     assert.deepEqual(baseIds, noGeomIds, "ID baseline dan no_geom harus 100% identik per baris");
 
-    // Verify untouched attributes (e.g. NIB, WADMPR, LUASTERTUL) match original verbatim
+    // Verify untouched attributes in no_geom (and in baseline when fullattr) match original verbatim
     for (let i = 0; i < inspection.numRecords; i++) {
-      assert.equal(baseRes.gj.features[i].properties.NIB, origGeoJson.features[i].properties.NIB);
       assert.equal(noGeomRes.gj.features[i].properties.NIB, origGeoJson.features[i].properties.NIB);
-      assert.equal(baseRes.gj.features[i].properties.WADMPR, origGeoJson.features[i].properties.WADMPR);
-      assert.equal(baseRes.gj.features[i].properties.LUASTERTUL, origGeoJson.features[i].properties.LUASTERTUL);
+      assert.equal(noGeomRes.gj.features[i].properties.WADMPR, origGeoJson.features[i].properties.WADMPR);
+      assert.equal(noGeomRes.gj.features[i].properties.LUASTERTUL, origGeoJson.features[i].properties.LUASTERTUL);
+      if (!baselineIdOnly) {
+        assert.equal(baseRes.gj.features[i].properties.NIB, origGeoJson.features[i].properties.NIB);
+        assert.equal(baseRes.gj.features[i].properties.WADMPR, origGeoJson.features[i].properties.WADMPR);
+        assert.equal(baseRes.gj.features[i].properties.LUASTERTUL, origGeoJson.features[i].properties.LUASTERTUL);
+      }
     }
 
     // Verify WGS 84 in ogrinfo for no_geom
     assert.match(noGeomRes.ogrInfo, /WGS 84|4326/i, "no_geom .prj harus WGS 84");
 
     console.log(
-      `PASS [${mode}]: col=${targetCol}, kept=${out.idPlan.stats.kept}, reassigned=${out.idPlan.stats.reassigned}, ` +
-        `baseline=${out.baseline.size} B, no_geom=${out.noGeom.size} B`
+      `PASS [${tag}]: col=${targetCol}, baseCols=${basePropKeys.length}, baseDbf=${out.baselineDbfSize} B, ` +
+        `baselineZip=${out.baseline.size} B, noGeomZip=${out.noGeom.size} B`
     );
   }
 
