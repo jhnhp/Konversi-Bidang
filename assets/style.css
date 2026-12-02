@@ -178,6 +178,17 @@ body {
   color: var(--text-soft);
 }
 
+.dropzone-privacy {
+  margin: 14px auto 0;
+  max-width: 580px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  color: #065f46;
+  font-size: 0.8rem;
+}
+
 .file-selected-bar {
   display: flex;
   flex-wrap: wrap;
