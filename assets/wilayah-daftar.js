@@ -129,7 +129,7 @@
     const rows = W.searchProvinsi(q);
     const res = q.trim() ? W.searchKabKota(q, {}) : null;
     renderSaran(res && res.saran && res.saran.jenis === "provinsi" ? res.saran : null);
-    head.innerHTML = "<tr><th>Kode</th><th>Nama di tabel (WADMPR)</th><th class="num">Kab.</th><th class="num">Kota</th><th></th></tr>";
+    head.innerHTML = "<tr><th>Kode</th><th>Nama di tabel (WADMPR)</th><th class='num'>Kab.</th><th class='num'>Kota</th><th></th></tr>";
     body.innerHTML = rows
       .map(
         ({ ref, kab, kota }) => `<tr>

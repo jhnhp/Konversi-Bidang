@@ -32,12 +32,48 @@
       <h1>Cek &amp; Perbaiki <code>WADMPR</code> / <code>WADMKK</code></h1>
       <p>
         Cocokkan nama provinsi dan kabupaten/kota pada SHP dengan tabel acuan wilayah Geoportal. Lihat mana yang sudah sesuai, mana yang belum, beserta saran nama yang seharusnya — lalu unduh SHP yang sudah dikoreksi.
-        Hanya ingin mencari nama yang benar? Buka <a href="#daftar-acuan" class="hero-link">daftar wilayah acuan</a>.
+        Hanya ingin mencari nama yang benar? Pakai <a href="#daftar-acuan" class="hero-link">daftar wilayah acuan</a> di bawah ini.
       </p>
     </div>
 
     <div class="workbench">
       <main class="work-col">
+        <!-- DAFTAR ACUAN -->
+        <section id="daftar-acuan" class="panel" aria-labelledby="ref-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="ref-title">Daftar Wilayah Acuan</h2>
+            <div class="seg" role="tablist" aria-label="Jenis daftar">
+              <button type="button" class="seg-btn ref-tab is-active" data-tab="kab" role="tab" aria-selected="true">Kab/Kota <span id="cntTabKab" class="seg-count">0</span></button>
+              <button type="button" class="seg-btn ref-tab" data-tab="prov" role="tab" aria-selected="false">Provinsi <span id="cntTabProv" class="seg-count">0</span></button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="lookup-bar">
+              <input type="search" id="refSearch" class="search-input" autocomplete="off" spellcheck="false"
+                placeholder="Cari… mis. kab musi rawas, jakarta barat, DIY, padangsidimpuan" aria-label="Cari nama wilayah" />
+              <select id="refProv" class="filter-select" aria-label="Saring provinsi"></select>
+            </div>
+            <div class="lookup-bar lookup-bar-sub">
+              <div class="seg" id="refJenis" role="radiogroup" aria-label="Saring jenis">
+                <button type="button" class="seg-btn is-active" data-jenis="">Semua</button>
+                <button type="button" class="seg-btn" data-jenis="kab">Kabupaten</button>
+                <button type="button" class="seg-btn" data-jenis="kota">Kota</button>
+              </div>
+              <span id="refCount" class="file-size"></span>
+            </div>
+
+            <div id="refSaran" class="callout hidden"></div>
+
+            <div class="table-scroll wil-scroll ref-scroll">
+              <table class="wil-table ref-table">
+                <thead id="refHead"></thead>
+                <tbody id="refBody"></tbody>
+              </table>
+              <div id="refEmpty" class="wil-empty hidden">Tidak ada wilayah yang cocok.</div>
+            </div>
+          </div>
+        </section>
+
         <!-- 01: PILIH FILE -->
         <section class="panel" aria-labelledby="w1-title">
           <div class="panel-head">
@@ -158,41 +194,6 @@
           </div>
         </section>
 
-        <!-- DAFTAR ACUAN -->
-        <section id="daftar-acuan" class="panel" aria-labelledby="ref-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="ref-title">Daftar Wilayah Acuan</h2>
-            <div class="seg" role="tablist" aria-label="Jenis daftar">
-              <button type="button" class="seg-btn ref-tab is-active" data-tab="kab" role="tab" aria-selected="true">Kab/Kota <span id="cntTabKab" class="seg-count">0</span></button>
-              <button type="button" class="seg-btn ref-tab" data-tab="prov" role="tab" aria-selected="false">Provinsi <span id="cntTabProv" class="seg-count">0</span></button>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="lookup-bar">
-              <input type="search" id="refSearch" class="search-input" autocomplete="off" spellcheck="false"
-                placeholder="Cari… mis. kab musi rawas, jakarta barat, DIY, padangsidimpuan" aria-label="Cari nama wilayah" />
-              <select id="refProv" class="filter-select" aria-label="Saring provinsi"></select>
-            </div>
-            <div class="lookup-bar lookup-bar-sub">
-              <div class="seg" id="refJenis" role="radiogroup" aria-label="Saring jenis">
-                <button type="button" class="seg-btn is-active" data-jenis="">Semua</button>
-                <button type="button" class="seg-btn" data-jenis="kab">Kabupaten</button>
-                <button type="button" class="seg-btn" data-jenis="kota">Kota</button>
-              </div>
-              <span id="refCount" class="file-size"></span>
-            </div>
-
-            <div id="refSaran" class="callout hidden"></div>
-
-            <div class="table-scroll wil-scroll ref-scroll">
-              <table class="wil-table ref-table">
-                <thead id="refHead"></thead>
-                <tbody id="refBody"></tbody>
-              </table>
-              <div id="refEmpty" class="wil-empty hidden">Tidak ada wilayah yang cocok.</div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <!-- KOLOM KANAN: ATURAN -->

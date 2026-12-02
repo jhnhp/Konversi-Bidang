@@ -55,10 +55,12 @@ Halaman kedua untuk memastikan nama provinsi (`WADMPR`) dan kabupaten/kota (`WAD
    * **Periksa** — saran dari kemiripan nama atau kab/kota terdaftar di provinsi lain; cek dulu.
    * **Beda provinsi** — `WADMKK` terdaftar di provinsi lain dari `WADMPR` yang ditulis (mis. `Papua` + `Merauke` → `Papua Selatan`). Saran default mengganti provinsi; bila justru kab/kotanya yang salah, ganti lewat **Ubah**. Punya saringan sendiri.
    * **Tak dikenali / Kosong** — pilih manual lewat **Pilih manual**, atau biarkan.
+
+   Tombol **Ubah / Pilih manual** membuka kotak pencarian: ketik nama **provinsi** (menampilkan semua kab/kotanya, juga singkatan seperti `DIY`) atau nama **kab/kota** (boleh salah ketik), pilih dengan klik atau ↑ ↓ Enter. Opsi **Biarkan nilai asli** menolak saran.
 3. Klik **Terapkan & Unduh ZIP** → `<layer>_wilayah.zip` berisi semua file layer asli; hanya kolom `WADMPR`/`WADMKK` di `.dbf` yang diubah (kolom dilebarkan otomatis bila nama baru lebih panjang). **Laporan CSV** berisi daftar perubahan.
 4. Lanjutkan ZIP hasilnya ke **Konversi Bidang** bila perlu ID unik / `no_geom`.
 
-**Daftar Wilayah Acuan** (panel di bawah, bisa dipakai tanpa SHP): telusuri tab **Kab/Kota** (514) atau **Provinsi** (38), saring per provinsi dan jenis (Kabupaten/Kota), lalu cari dengan bebas — awalan (`Kab.`, `Kota Administrasi`, `Provinsi`), singkatan (`DIY`, `Kalbar`), huruf besar/kecil, dan salah ketik tetap ditemukan. Teks yang diketik juga langsung diberi **penulisan yang benar** menurut tabel, lengkap dengan tombol **Salin**.
+**Daftar Wilayah Acuan** (panel paling atas, bisa dipakai tanpa SHP): telusuri tab **Kab/Kota** (514) atau **Provinsi** (38), saring per provinsi dan jenis (Kabupaten/Kota), lalu cari dengan bebas — awalan (`Kab.`, `Kota Administrasi`, `Provinsi`), singkatan (`DIY`, `Kalbar`), huruf besar/kecil, dan salah ketik tetap ditemukan. Teks yang diketik juga langsung diberi **penulisan yang benar** menurut tabel, lengkap dengan tombol **Salin**.
 
 Aturan yang paling sering dilanggar:
 

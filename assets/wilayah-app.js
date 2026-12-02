@@ -37,7 +37,7 @@
   let analysis = null;
   let keputusan = [];
   let filter = "todo";
-  let optionsHtml = { kab: "", prov: "" };
+  let openPick = null; // { i, box, slot, onDoc, onScroll }
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -66,26 +66,9 @@
   }
 
   // Opsi pilihan manual, dibangun sekali.
-  (function buildOptions() {
-    const groups = new Map();
-    for (const k of W.kabkota) {
-      if (!groups.has(k.kodeProv)) groups.set(k.kodeProv, []);
-      groups.get(k.kodeProv).push(k);
-    }
-    let kab = '<option value="">— Biarkan nilai asli —</option>';
-    for (const p of W.provinsi) {
-      kab += `<optgroup label="${esc(p.nama)}">`;
-      for (const k of groups.get(p.kode) || []) {
-        kab += `<option value="${esc(k.kode)}">${esc(k.nama)}</option>`;
-      }
-      kab += "</optgroup>";
-    }
-    let prov = '<option value="">— Biarkan nilai asli —</option>';
-    for (const p of W.provinsi) prov += `<option value="${esc(p.kode)}">${esc(p.nama)}</option>`;
-    optionsHtml = { kab, prov };
-    const ref = window.WilayahRef;
+  (function initRefInfo() {
     $("refTag").textContent = `${W.provinsi.length} prov · ${W.kabkota.length} kab/kota`;
-    $("footRef").textContent = `Acuan: ${ref.sumber}`;
+    $("footRef").textContent = `Acuan: ${window.WilayahRef.sumber}`;
   })();
 
   function defaultKeputusan(c) {
@@ -217,7 +200,7 @@
     const f = finalOf(i);
     const [tagCls, tagTxt] =
       k && k.manual
-        ? ["tag", "Dipilih manual"]
+        ? ["tag", k.keep ? "Saran tidak dipakai" : "Dipilih manual"]
         : c.provinsiTidakCocok
           ? ["tag-warn", "Beda provinsi"]
           : STATUS_TAG[c.status];
@@ -231,7 +214,9 @@
       </td>
       <td>
         ${
-          !k && c.status !== "ok"
+          k && k.keep
+            ? `<div class="val-kept">Nilai asli dibiarkan (saran “${esc(c.saran.wadmkk || c.saran.wadmpr)}” tidak dipakai).</div>`
+            : !k && c.status !== "ok"
             ? '<div class="val-kept">Belum ada saran — nilai asli dibiarkan.</div>'
             : finalLine("PR", c.wadmprAsal, f.wadmpr, hasPr) + finalLine("KK", c.wadmkkAsal, f.wadmkk, hasKk)
         }
@@ -244,6 +229,7 @@
   }
 
   function renderTable() {
+    closePicker(false);
     const rows = analysis.sortedIdx.filter((i) => {
       const c = analysis.combos[i];
       if (filter === "todo") return isTodo(c);
@@ -275,40 +261,195 @@
     applyResult.classList.add("hidden");
   }
 
-  function openPicker(i, slot) {
-    const mode = analysis.fieldKk ? "kab" : "prov";
-    const sel = document.createElement("select");
-    sel.className = "pick-select";
-    sel.innerHTML = optionsHtml[mode];
+  function contextProv(i) {
+    const c = analysis.combos[i];
     const k = keputusan[i];
-    if (k) {
-      if (mode === "kab" && k.kode) sel.value = k.kode;
-      if (mode === "prov") {
-        const p = W.provinsi.find((x) => x.nama === k.wadmpr);
-        if (p) sel.value = p.kode;
-      }
+    const nama = (k && k.wadmpr) || (c.wadmpr && c.wadmpr.ref ? c.wadmpr.ref.nama : null);
+    return nama ? W.provinsi.find((p) => p.nama === nama) || null : null;
+  }
+
+  function closePicker(rerender) {
+    if (!openPick) return;
+    const { i, box, onDoc, onScroll } = openPick;
+    openPick = null;
+    document.removeEventListener("mousedown", onDoc, true);
+    window.removeEventListener("scroll", onScroll, true);
+    window.removeEventListener("resize", onScroll);
+    box.remove();
+    if (rerender !== false) refreshRow(i);
+  }
+
+  /** Kotak pencarian untuk memilih kab/kota (atau provinsi) acuan secara manual. */
+  function openPicker(i, slot) {
+    closePicker();
+    const mode = analysis.fieldKk ? "kab" : "prov";
+    const ctx = contextProv(i);
+    const current = keputusan[i];
+
+    const box = document.createElement("div");
+    box.className = "picker";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Pilih wilayah acuan");
+    box.innerHTML = `
+      <input type="search" class="picker-input" autocomplete="off" spellcheck="false"
+        placeholder="${mode === "kab" ? "Ketik provinsi atau kab/kota…" : "Ketik nama provinsi…"}"
+        aria-label="Cari wilayah" aria-controls="pickerList" />
+      <div class="picker-hint"></div>
+      <ul class="picker-list" id="pickerList" role="listbox"></ul>
+      <div class="picker-foot"><kbd>↑</kbd><kbd>↓</kbd> pilih · <kbd>Enter</kbd> pakai · <kbd>Esc</kbd> tutup</div>`;
+    document.body.appendChild(box);
+
+    const input = box.querySelector(".picker-input");
+    const list = box.querySelector(".picker-list");
+    const hint = box.querySelector(".picker-hint");
+    let options = [];
+    let active = 0;
+
+    function isCurrent(opt) {
+      if (opt.kind === "keep") return !current || Boolean(current.keep);
+      if (!current || current.keep) return false;
+      if (opt.kind === "kab") return current.kode === opt.ref.kode;
+      return current.wadmpr === opt.ref.nama;
     }
-    sel.addEventListener("change", () => {
-      if (!sel.value) {
-        keputusan[i] = null;
-      } else if (mode === "kab") {
-        const ref = W.kabByKode.get(sel.value);
-        keputusan[i] = { kode: ref.kode, wadmpr: ref.provinsi, wadmkk: ref.nama, manual: true };
+
+    function choose(opt) {
+      if (!opt) return;
+      if (opt.kind === "keep") {
+        const c = analysis.combos[i];
+        // Tanpa saran: cukup kosong. Ada saran tapi ditolak: tandai manual.
+        keputusan[i] = c.saran ? { kode: null, wadmpr: null, wadmkk: null, manual: true, keep: true } : null;
+      } else if (opt.kind === "kab") {
+        keputusan[i] = { kode: opt.ref.kode, wadmpr: opt.ref.provinsi, wadmkk: opt.ref.nama, manual: true };
       } else {
-        const p = W.provinsi.find((x) => x.kode === sel.value);
-        keputusan[i] = { kode: null, wadmpr: p.nama, wadmkk: null, manual: true };
+        keputusan[i] = { kode: null, wadmpr: opt.ref.nama, wadmkk: null, manual: true };
       }
-      refreshRow(i);
+      closePicker();
+    }
+
+    function paintActive() {
+      list.querySelectorAll("[data-opt]").forEach((li) => {
+        const on = Number(li.dataset.opt) === active;
+        li.classList.toggle("is-active", on);
+        li.setAttribute("aria-selected", on ? "true" : "false");
+        if (on) li.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function render() {
+      const q = input.value.trim();
+      options = [{ kind: "keep" }];
+      let label;
+      if (mode === "kab") {
+        let items;
+        if (!q && ctx) {
+          items = W.searchKabKota("", { kodeProv: ctx.kode }).items;
+          label = `Kab/kota di ${ctx.nama} · ketik untuk provinsi lain`;
+        } else {
+          const r = W.searchKabKota(q, {});
+          items = r.items;
+          if (!q) label = `Semua ${items.length} kab/kota`;
+          else if (r.saran && r.saran.jenis === "provinsi") label = `Semua kab/kota di ${r.saran.nama}`;
+          else label = `${items.length} hasil untuk “${q}”`;
+        }
+        for (const it of items) options.push({ kind: "kab", ref: it.ref, mirip: it.mirip });
+      } else {
+        const rows = W.searchProvinsi(q);
+        label = q ? `${rows.length} provinsi cocok` : `Semua ${rows.length} provinsi`;
+        for (const r of rows) options.push({ kind: "prov", ref: r.ref });
+      }
+      hint.textContent = label;
+
+      let html = "";
+      let lastProv = null;
+      options.forEach((opt, idx) => {
+        const cur = isCurrent(opt) ? ' <span class="picker-cur">✓ terpilih</span>' : "";
+        if (opt.kind === "keep") {
+          html += `<li class="picker-opt picker-keep" data-opt="${idx}" role="option">— Biarkan nilai asli —${cur}</li>`;
+          return;
+        }
+        if (opt.kind === "kab" && opt.ref.kodeProv !== lastProv) {
+          lastProv = opt.ref.kodeProv;
+          html += `<li class="picker-group" role="presentation">${esc(opt.ref.provinsi)}</li>`;
+        }
+        // Nama kota sudah diawali "Kota"/"Kota Adm.", jadi label hanya untuk kabupaten.
+        const jenis = opt.kind === "kab" ? `<span class="picker-type">${opt.ref.type === "kota" ? "" : "Kab."}</span>` : "";
+        const sim = opt.mirip ? ` <span class="picker-sim">≈${Math.round(opt.mirip * 100)}%</span>` : "";
+        html += `<li class="picker-opt" data-opt="${idx}" role="option">${jenis}<span class="picker-name">${esc(opt.ref.nama)}</span>${sim}${cur}</li>`;
+      });
+      if (options.length === 1 && q) html += '<li class="picker-none" role="presentation">Tidak ada yang cocok.</li>';
+      list.innerHTML = html;
+
+      if (q) active = options.length > 1 ? 1 : 0;
+      else active = Math.max(0, options.findIndex(isCurrent));
+      paintActive();
+    }
+
+    function position() {
+      if (!slot.isConnected) return closePicker(false);
+      const r = slot.getBoundingClientRect();
+      const w = Math.min(340, window.innerWidth - 16);
+      const h = box.offsetHeight || 360;
+      let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+      let top = r.bottom + 4;
+      if (top + h > window.innerHeight - 8 && r.top - h - 4 > 8) top = r.top - h - 4;
+      box.style.width = `${w}px`;
+      box.style.left = `${left}px`;
+      box.style.top = `${Math.max(8, top)}px`;
+    }
+
+    input.addEventListener("input", render);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        active = Math.min(options.length - 1, active + 1);
+        paintActive();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        active = Math.max(0, active - 1);
+        paintActive();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        choose(options[active]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closePicker();
+      }
     });
-    sel.addEventListener("blur", () => setTimeout(() => refreshRow(i), 150));
-    slot.innerHTML = "";
-    slot.appendChild(sel);
-    sel.focus();
+    list.addEventListener("mousedown", (e) => {
+      const li = e.target.closest("[data-opt]");
+      if (!li) return;
+      e.preventDefault();
+      choose(options[Number(li.dataset.opt)]);
+    });
+    list.addEventListener("mousemove", (e) => {
+      const li = e.target.closest("[data-opt]");
+      if (li && Number(li.dataset.opt) !== active) {
+        active = Number(li.dataset.opt);
+        list.querySelectorAll("[data-opt]").forEach((x) => x.classList.toggle("is-active", x === li));
+      }
+    });
+
+    const onDoc = (e) => {
+      if (!box.contains(e.target) && !slot.contains(e.target)) closePicker();
+    };
+    const onScroll = (e) => {
+      if (e && e.target && box.contains(e.target)) return;
+      position();
+    };
+    document.addEventListener("mousedown", onDoc, true);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    openPick = { i, box, slot, onDoc, onScroll };
+
+    render();
+    position();
+    input.focus();
   }
 
   // ── Alur ───────────────────────────────────────────────────
 
   function resetAll() {
+    closePicker(false);
     analysis = null;
     keputusan = [];
     fileInput.value = "";

@@ -11,6 +11,15 @@ const require = createRequire(import.meta.url);
 const JSZip = require("../assets/jszip.min.js");
 const W = require("../assets/wilayah-engine.js");
 
+// ── 0. Sintaks semua skrip browser ──────────────────────────
+{
+  const vm = await import("node:vm");
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "assets");
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
+  for (const f of files) new vm.Script(fs.readFileSync(path.join(dir, f), "utf8"), { filename: f });
+  console.log(`PASS sintaks: ${files.length} file assets/*.js`);
+}
+
 // ── 1. Pencocokan ───────────────────────────────────────────
 const CASES = [
   // [WADMPR, WADMKK, status, saran WADMPR, saran WADMKK]

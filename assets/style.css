@@ -1330,15 +1330,127 @@ td.mono {
   text-decoration-color: var(--accent);
 }
 
-.pick-select {
-  width: 100%;
-  max-width: 260px;
-  font-family: var(--sans);
-  font-size: 0.8rem;
-  padding: 4px 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
+.picker {
+  position: fixed;
+  z-index: 200;
   background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 36px -14px rgba(22, 22, 20, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.picker-input {
+  margin: 10px 10px 0;
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+
+.picker-input:focus {
+  outline: 2px solid var(--accent-line);
+  border-color: var(--accent);
+}
+
+.picker-hint {
+  padding: 6px 12px 6px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.picker-opt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.picker-opt.is-active {
+  background: var(--accent-soft);
+}
+
+.picker-keep {
+  color: var(--ink-2);
+  font-style: italic;
+  border-bottom: 1px solid var(--line);
+}
+
+.picker-group {
+  padding: 8px 12px 3px;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+}
+
+.picker-type {
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  color: var(--ink-3);
+  min-width: 30px;
+}
+
+.picker-name {
+  flex: 1;
+}
+
+.picker-sim {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--warn);
+}
+
+.picker-cur {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.picker-none {
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.picker-foot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-tint);
+  font-size: 0.68rem;
+  color: var(--ink-3);
+}
+
+.picker-foot kbd {
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: #ffffff;
+  margin-right: 2px;
 }
 
 .reasons {
@@ -1474,7 +1586,7 @@ td.mono {
 }
 
 .ref-scroll {
-  max-height: 520px;
+  max-height: 340px;
 }
 
 .ref-table td {
