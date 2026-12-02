@@ -167,13 +167,13 @@
     const hasCrsProblem = !info.prjInfo.isWgs84;
 
     if (!hasIdProblem && !hasCrsProblem) {
-      inspectStatusBadge.className = "pill pill-success";
-      inspectStatusBadge.textContent = "ID Sudah Unik & WGS 84";
+      inspectStatusBadge.className = "tag tag-ok";
+      inspectStatusBadge.textContent = "ID Unik · WGS 84";
     } else if (hasIdProblem) {
-      inspectStatusBadge.className = "pill pill-warn";
+      inspectStatusBadge.className = "tag tag-warn";
       inspectStatusBadge.textContent = "ID Perlu Diperbaiki";
     } else {
-      inspectStatusBadge.className = "pill pill-warn";
+      inspectStatusBadge.className = "tag tag-warn";
       inspectStatusBadge.textContent = "Periksa CRS";
     }
 
@@ -252,10 +252,11 @@
       });
     }
 
+    const typeMap = { success: "ok", warn: "warn", danger: "danger", info: "ok" };
     diagnosticAlerts.innerHTML = alerts
       .map(
         (a) =>
-          `<div class="alert alert-${a.type}"><div class="alert-title">${a.title}</div><div>${a.body}</div></div>`
+          `<div class="callout callout-${typeMap[a.type] || "warn"}"><div class="callout-title">${a.title}</div><div>${a.body}</div></div>`
       )
       .join("");
 
@@ -308,7 +309,7 @@
     if (!file) return;
     if (!/\.zip$/i.test(file.name)) {
       inspectError.innerHTML =
-        "<div class='alert-title'>Format tidak didukung</div><div>Pilih file berekstensi <code>.zip</code> yang berisi Shapefile (<code>.shp</code>, <code>.shx</code>, <code>.dbf</code>, <code>.prj</code>).</div>";
+        "<div class='callout-title'>Format tidak didukung</div><div>Pilih file berekstensi <code>.zip</code> yang berisi Shapefile (<code>.shp</code>, <code>.shx</code>, <code>.dbf</code>, <code>.prj</code>).</div>";
       inspectError.classList.remove("hidden");
       return;
     }
@@ -335,7 +336,7 @@
     } catch (err) {
       currentInspection = null;
       selectedFileSize.textContent = formatBytes(file.size);
-      inspectError.innerHTML = `<div class="alert-title">Gagal membaca file SHP</div><div>${escapeHtml(
+      inspectError.innerHTML = `<div class="callout-title">Gagal membaca file SHP</div><div>${escapeHtml(
         err && err.message ? err.message : String(err)
       )}</div>`;
       inspectError.classList.remove("hidden");
@@ -375,7 +376,7 @@
 
       renderResult(result);
     } catch (err) {
-      convertError.innerHTML = `<div class="alert-title">Konversi gagal</div><div>${escapeHtml(
+      convertError.innerHTML = `<div class="callout-title">Konversi gagal</div><div>${escapeHtml(
         err && err.message ? err.message : String(err)
       )}</div>`;
       convertError.classList.remove("hidden");
@@ -386,8 +387,8 @@
 
   function renderResult(result) {
     const st = result.idPlan.stats;
-    resultSummary.innerHTML = `<div class="alert-title">Konversi selesai — 100% ID unik (${formatNumber(st.uniqueTotal)} / ${formatNumber(st.total)} bidang)</div>
-      <div>Kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code>: <strong>${formatNumber(st.kept)}</strong> ID asli dipertahankan, <strong>${formatNumber(st.reassigned)}</strong> ID baru dibuat (0 duplikat, 0 kosong).</div>`;
+    resultSummary.innerHTML = `<div class="callout-title">Selesai — ${formatNumber(st.uniqueTotal)} / ${formatNumber(st.total)} ID unik terverifikasi</div>
+      <div>Kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code>: <strong>${formatNumber(st.kept)}</strong> ID dipertahankan, <strong>${formatNumber(st.reassigned)}</strong> ID baru dibuat (0 duplikat, 0 kosong).</div>`;
 
     downloadsGrid.innerHTML = "";
     const readyDownloads = [];
@@ -398,20 +399,20 @@
       readyDownloads.push({ url, fileName: result.baseline.fileName });
 
       const box = document.createElement("div");
-      box.className = "download-box is-primary";
+      box.className = "download-row";
       const baseDesc = result.baselineIdOnly
-        ? `Hanya berisi <strong>geometri poligon + kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code> unik</strong> (<code>.dbf</code> menyusut jadi ${formatBytes(result.baselineDbfSize)}). Unggah di <strong>Admin → Master Data IGT → Baseline</strong> (ikon awan hijau).`
-        : `Geometri poligon utuh + semua atribut dengan kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code> unik. Unggah di <strong>Admin → Master Data IGT → Baseline</strong> (ikon awan hijau).`;
+        ? `Geometri poligon + 1 kolom <code>${escapeHtml(result.idPlan.targetColumnName)}</code> saja (<code>.dbf</code> ${formatBytes(result.baselineDbfSize)}). Unggah via <strong>ikon awan hijau</strong> pada <code>BASELINE BIDANG TANAH</code>.`
+        : `Geometri poligon + semua atribut dengan <code>${escapeHtml(result.idPlan.targetColumnName)}</code> unik. Unggah via <strong>ikon awan hijau</strong> pada <code>BASELINE BIDANG TANAH</code>.`;
       box.innerHTML = `
-        <div>
-          <h3 class="download-title">
-            <span>SHP Baseline (${result.baselineIdOnly ? "Geometri + ID" : "Dengan Geometri"})</span>
-            <span class="pill pill-info">${formatBytes(result.baseline.size)}</span>
-          </h3>
+        <div class="download-info">
+          <div class="download-head">
+            <span class="download-label">Baseline (${result.baselineIdOnly ? "Geometri + ID" : "Lengkap"})</span>
+            <span class="tag">${formatBytes(result.baseline.size)}</span>
+          </div>
           <div class="download-filename">${escapeHtml(result.baseline.fileName)}</div>
           <p class="download-desc">${baseDesc}</p>
         </div>
-        <button type="button" class="btn btn-primary">Unduh ZIP Baseline</button>
+        <button type="button" class="btn btn-primary btn-sm">Unduh Baseline</button>
       `;
       box.querySelector("button").addEventListener("click", () => {
         triggerDownload(url, result.baseline.fileName);
@@ -431,17 +432,17 @@
           : 0;
 
       const box = document.createElement("div");
-      box.className = "download-box is-success";
+      box.className = "download-row is-nogeom";
       box.innerHTML = `
-        <div>
-          <h3 class="download-title">
-            <span>SHP Kompilasi (Tanpa Geometri)</span>
-            <span class="pill pill-success">${formatBytes(result.noGeom.size)}${savedPct > 5 ? ` (−${savedPct}%)` : ""}</span>
-          </h3>
+        <div class="download-info">
+          <div class="download-head">
+            <span class="download-label">Kompilasi (Tanpa Geometri)</span>
+            <span class="tag tag-ok">${formatBytes(result.noGeom.size)}${savedPct > 5 ? ` · −${savedPct}%` : ""}</span>
+          </div>
           <div class="download-filename">${escapeHtml(result.noGeom.fileName)}</div>
-          <p class="download-desc">Format <code>no_geom</code> ringan (Null Shape + <code>.dbf</code> dengan ID yang sama persis + <code>.prj</code> WGS 84). Unggah di <strong>Direktorat → Kompilasi Data</strong>.</p>
+          <p class="download-desc">Atribut lengkap + <code>${escapeHtml(result.idPlan.targetColumnName)}</code> identik tanpa geometri (Null Shape, WGS 84). Unggah di <strong>Kompilasi Data</strong>.</p>
         </div>
-        <button type="button" class="btn btn-success">Unduh ZIP No-Geom</button>
+        <button type="button" class="btn btn-accent btn-sm">Unduh No-Geom</button>
       `;
       box.querySelector("button").addEventListener("click", () => {
         triggerDownload(url, result.noGeom.fileName);

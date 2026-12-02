@@ -3,318 +3,291 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Konversi Bidang — Pembuat ID Unik &amp; SHP Tanpa Geometri (IGT-PR)</title>
+  <title>Konversi Bidang — Geoportal IGT-PR</title>
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div>
-        <h1 class="brand-title">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-            <polyline points="2 17 12 22 22 17"></polyline>
-            <polyline points="2 12 12 17 22 12"></polyline>
-          </svg>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">
+          <span class="brand-square" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
           Konversi Bidang
-        </h1>
-        <p class="brand-subtitle">
-          Alat bantu Geoportal IGT-PR untuk memperbaiki ID bidang duplikat/kosong menjadi unik sekaligus membuat pasangan <strong>SHP Baseline</strong> dan <strong>SHP Tanpa Geometri (<code>no_geom</code>)</strong>.
-        </p>
+        </span>
+        <span class="brand-tag">IGT-PR · Utilitas SHP</span>
       </div>
-      <div class="privacy-pill" title="Seluruh pemrosesan dilakukan di memori browser Anda tanpa mengirim file ke server mana pun.">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          <polyline points="9 12 11 14 15 10"></polyline>
-        </svg>
-        100% Lokal di Browser — Tanpa Upload Server
+      <div class="local-status" title="Seluruh pemrosesan dilakukan di memori browser Anda tanpa mengirim data ke server.">
+        <span class="status-dot" aria-hidden="true"></span>
+        100% lokal di browser · 0 byte keluar
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- LANGKAH 1: PILIH FILE -->
-    <section class="card" aria-labelledby="step1-title">
-      <div class="card-header">
-        <h2 class="step-heading" id="step1-title">
-          <span class="step-badge">1</span>
-          Pilih File ZIP Shapefile (.shp)
-        </h2>
-      </div>
+  <div class="page">
+    <div class="hero">
+      <h1>Siapkan SHP Baseline &amp; Kompilasi Tanpa Geometri</h1>
+      <p>
+        Perbaiki <code>ID</code> bidang yang duplikat atau kosong menjadi unik, lalu unduh sepasang file sinkron: <strong>geometri + ID saja</strong> untuk Baseline dan <strong>atribut tanpa geometri (<code>no_geom</code>)</strong> untuk Kompilasi Data.
+      </p>
+    </div>
 
-      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Pilih atau tarik file ZIP SHP ke sini">
-        <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-        <p class="dropzone-title">Tarik file <code>.zip</code> SHP ke sini, atau klik untuk memilih file</p>
-        <p class="dropzone-hint">ZIP harus berisi tepat 1 layer SHP (<code>.shp</code>, <code>.shx</code>, <code>.dbf</code>, dan disarankan <code>.prj</code> WGS 84).</p>
-        <button type="button" id="btnPickFile" class="btn btn-primary btn-sm">Pilih File ZIP</button>
-        <p class="dropzone-privacy">
-          <strong>Aman &amp; 100% lokal:</strong> memilih file di sini <u>bukan</u> mengunggah data ke internet/server — file hanya dibaca dan dikonversi langsung di komputer Anda.
-        </p>
-        <input type="file" id="fileInput" accept=".zip,application/zip" class="hidden" />
-      </div>
-
-      <div id="fileSelectedBar" class="file-selected-bar hidden">
-        <div class="file-meta">
-          <span id="selectedFileName" class="file-name"></span>
-          <span id="selectedFileSize" class="file-size"></span>
-        </div>
-        <button type="button" id="btnReset" class="btn btn-outline btn-sm">Ganti File</button>
-      </div>
-
-      <div id="inspectError" class="alert alert-danger hidden" style="margin-top: 14px;"></div>
-    </section>
-
-    <!-- LANGKAH 2: HASIL PEMERIKSAAN -->
-    <section id="sectionInspect" class="card hidden" aria-labelledby="step2-title">
-      <div class="card-header">
-        <h2 class="step-heading" id="step2-title">
-          <span class="step-badge">2</span>
-          Hasil Pemeriksaan SHP
-        </h2>
-        <span id="inspectStatusBadge" class="pill"></span>
-      </div>
-
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">Jumlah Bidang</div>
-          <div id="mFeatureCount" class="metric-value">-</div>
-          <div id="mGeomType" class="metric-sub">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Sistem Koordinat</div>
-          <div id="mCrs" class="metric-value">-</div>
-          <div id="mCrsSub" class="metric-sub">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Kolom ID Terdeteksi</div>
-          <div id="mIdCol" class="metric-value">-</div>
-          <div id="mIdSub" class="metric-sub">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Ukuran Komponen</div>
-          <div id="mSizes" class="metric-value">-</div>
-          <div id="mSizesSub" class="metric-sub">-</div>
-        </div>
-      </div>
-
-      <div id="diagnosticAlerts"></div>
-
-      <details>
-        <summary>Lihat daftar kolom atribut (<span id="colCount">0</span> kolom)</summary>
-        <div id="columnsList" class="columns-list"></div>
-      </details>
-
-      <details>
-        <summary>Pratinjau 10 baris pertama data asli</summary>
-        <div class="table-scroll">
-          <table id="previewTable"></table>
-        </div>
-      </details>
-    </section>
-
-    <!-- LANGKAH 3: PENGATURAN & KONVERSI -->
-    <section id="sectionOptions" class="card hidden" aria-labelledby="step3-title">
-      <div class="card-header">
-        <h2 class="step-heading" id="step3-title">
-          <span class="step-badge">3</span>
-          Pengaturan Konversi
-        </h2>
-      </div>
-
-      <div class="option-grid" role="radiogroup" aria-label="Mode perbaikan ID">
-        <label class="option-card">
-          <div class="option-card-head">
-            <input type="radio" name="idMode" value="fix_id" checked />
-            <span>Perbaiki kolom <code>ID</code></span>
+    <div class="workbench">
+      <!-- KOLOM KIRI: ALAT KONVERSI -->
+      <main class="work-col">
+        <!-- 01: PILIH FILE -->
+        <section class="panel" aria-labelledby="step1-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="step1-title">
+              <span class="step-idx">01</span>
+              Sumber Shapefile (.zip)
+            </h2>
+            <span class="tag">WGS 84 · EPSG:4326</span>
           </div>
-          <div class="option-card-desc">
-            <strong>Direkomendasikan.</strong> Mempertahankan <code>ID</code> unik yang valid (dan pemilik asli <code>NIB</code> bila hasil Spatial Join), lalu mengganti hanya yang duplikat/kosong dengan UUID 32-hex unik. Cocok langsung dengan Atribut Master <em>Bidang Tanah</em>.
+          <div class="panel-body">
+            <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Pilih atau tarik file ZIP SHP ke sini">
+              <div class="dropzone-row">
+                <div class="dropzone-copy">
+                  <p class="dropzone-title">Tarik file <code>.zip</code> SHP ke sini</p>
+                  <p class="dropzone-hint">Berisi tepat 1 layer: <code>.shp</code>, <code>.shx</code>, <code>.dbf</code>, dan <code>.prj</code>.</p>
+                </div>
+                <button type="button" id="btnPickFile" class="btn btn-primary">Pilih File ZIP</button>
+              </div>
+              <div class="dropzone-foot">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span><strong>Bukan upload server</strong> — file dibaca dan dikonversi langsung di memori komputer Anda.</span>
+              </div>
+              <input type="file" id="fileInput" accept=".zip,application/zip" class="hidden" />
+            </div>
+
+            <div id="fileSelectedBar" class="file-selected-bar hidden">
+              <div class="file-meta">
+                <span id="selectedFileName" class="file-name"></span>
+                <span id="selectedFileSize" class="file-size"></span>
+              </div>
+              <button type="button" id="btnReset" class="btn btn-outline btn-sm">Ganti File</button>
+            </div>
+
+            <div id="inspectError" class="callout callout-danger hidden" style="margin-top: 12px;"></div>
           </div>
-        </label>
+        </section>
 
-        <label class="option-card">
-          <div class="option-card-head">
-            <input type="radio" name="idMode" value="add_id_bidang" />
-            <span>Tambah kolom <code>id_bidang</code></span>
+        <!-- 02: HASIL PEMERIKSAAN -->
+        <section id="sectionInspect" class="panel hidden" aria-labelledby="step2-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="step2-title">
+              <span class="step-idx">02</span>
+              Hasil Pemeriksaan
+            </h2>
+            <span id="inspectStatusBadge" class="tag"></span>
           </div>
-          <div class="option-card-desc">
-            Membuat/mengisi kolom <code>id_bidang</code> unik (prioritas utama sistem Baseline Geoportal) tanpa mengubah kolom <code>ID</code> lama.
+          <div class="panel-body">
+            <div class="telemetry-strip">
+              <div class="telemetry-cell">
+                <div class="metric-label">Bidang</div>
+                <div id="mFeatureCount" class="metric-value">-</div>
+                <div id="mGeomType" class="metric-sub">-</div>
+              </div>
+              <div class="telemetry-cell">
+                <div class="metric-label">CRS</div>
+                <div id="mCrs" class="metric-value">-</div>
+                <div id="mCrsSub" class="metric-sub">-</div>
+              </div>
+              <div class="telemetry-cell">
+                <div class="metric-label">Kolom ID</div>
+                <div id="mIdCol" class="metric-value">-</div>
+                <div id="mIdSub" class="metric-sub">-</div>
+              </div>
+              <div class="telemetry-cell">
+                <div class="metric-label">Ukuran Raw</div>
+                <div id="mSizes" class="metric-value">-</div>
+                <div id="mSizesSub" class="metric-sub">-</div>
+              </div>
+            </div>
+
+            <div id="diagnosticAlerts"></div>
+
+            <details>
+              <summary>Daftar kolom atribut (<span id="colCount">0</span>)</summary>
+              <div id="columnsList" class="columns-list"></div>
+            </details>
+
+            <details>
+              <summary>Pratinjau 10 baris pertama</summary>
+              <div class="table-scroll">
+                <table id="previewTable"></table>
+              </div>
+            </details>
           </div>
-        </label>
+        </section>
 
-        <label class="option-card">
-          <div class="option-card-head">
-            <input type="radio" name="idMode" value="regenerate_id" />
-            <span>Buat ulang semua <code>ID</code></span>
+        <!-- 03: PENGATURAN & PROSES -->
+        <section id="sectionOptions" class="panel hidden" aria-labelledby="step3-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="step3-title">
+              <span class="step-idx">03</span>
+              Konfigurasi Keluaran
+            </h2>
           </div>
-          <div class="option-card-desc">
-            Mengganti seluruh nilai kolom <code>ID</code> menjadi UUID 32-hex baru yang unik untuk setiap baris.
+          <div class="panel-body">
+            <div class="mode-list" role="radiogroup" aria-label="Mode perbaikan ID">
+              <label class="mode-row">
+                <input type="radio" name="idMode" value="fix_id" checked />
+                <div>
+                  <div class="mode-title">
+                    <span>Perbaiki kolom <code>ID</code></span>
+                    <span class="tag tag-ok">Disarankan</span>
+                  </div>
+                  <div class="mode-desc">
+                    Pertahankan <code>ID</code> unik yang valid (serta pemilik <code>NIB</code> asli jika hasil Spatial Join), ganti hanya duplikat/kosong dengan UUID 32-hex. Cocok langsung dengan Atribut Master <em>Bidang Tanah</em>.
+                  </div>
+                </div>
+              </label>
+
+              <label class="mode-row">
+                <input type="radio" name="idMode" value="add_id_bidang" />
+                <div>
+                  <div class="mode-title"><span>Tambah / isi kolom <code>id_bidang</code></span></div>
+                  <div class="mode-desc">
+                    Buat kolom <code>id_bidang</code> unik (prioritas utama sistem Baseline) tanpa mengubah kolom <code>ID</code> lama.
+                  </div>
+                </div>
+              </label>
+
+              <label class="mode-row">
+                <input type="radio" name="idMode" value="regenerate_id" />
+                <div>
+                  <div class="mode-title"><span>Buat ulang seluruh <code>ID</code></span></div>
+                  <div class="mode-desc">
+                    Ganti semua nilai <code>ID</code> dengan UUID 32-hex baru yang unik di setiap baris.
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div class="toggle-stack">
+              <label class="toggle-item">
+                <input type="checkbox" id="optBaseline" checked />
+                <span>Buat <code>*_baseline.zip</code> <small>— untuk diunggah ke Baseline</small></span>
+              </label>
+              <label class="toggle-item" id="wrapBaselineIdOnly">
+                <input type="checkbox" id="optBaselineIdOnly" checked />
+                <span>Baseline hanya simpan geometri &amp; kolom ID <small>— buang atribut lain agar file &amp; database jauh lebih ringan</small></span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="optNoGeom" checked />
+                <span>Buat <code>*_no_geom.zip</code> <small>— atribut lengkap tanpa geometri untuk Kompilasi Data</small></span>
+              </label>
+              <label class="toggle-item" id="wrapKeepOwner">
+                <input type="checkbox" id="optKeepOwner" checked />
+                <span>Pertahankan ID pemilik asli saat duplikat Spatial Join <small>(cocokkan <code>NIB</code> ↔ <code>NIB_1</code>)</small></span>
+              </label>
+            </div>
+
+            <div class="action-bar">
+              <div id="optionHint" class="file-size"></div>
+              <button type="button" id="btnConvert" class="btn btn-primary btn-lg">Proses &amp; Buat ZIP</button>
+            </div>
+
+            <div id="progressWrap" class="progress-wrap hidden">
+              <div id="progressText" class="progress-text">Memproses...</div>
+              <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+            </div>
+
+            <div id="convertError" class="callout callout-danger hidden" style="margin-top: 12px;"></div>
           </div>
-        </label>
-      </div>
+        </section>
 
-      <div class="checkbox-row">
-        <label class="checkbox-label">
-          <input type="checkbox" id="optBaseline" checked />
-          <span>Buat ZIP Baseline (<code>*_baseline.zip</code>) <small>— geometri + ID saja (ringan)</small></span>
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="optNoGeom" checked />
-          <span>Buat ZIP Tanpa Geometri (<code>*_no_geom.zip</code>) <small>— atribut lengkap tanpa geometri</small></span>
-        </label>
-        <label class="checkbox-label" id="wrapBaselineIdOnly">
-          <input type="checkbox" id="optBaselineIdOnly" checked />
-          <span>Hanya simpan geometri &amp; kolom ID di ZIP Baseline <small>(buang kolom atribut lain agar ringan)</small></span>
-        </label>
-        <label class="checkbox-label" id="wrapKeepOwner">
-          <input type="checkbox" id="optKeepOwner" checked />
-          <span>Pertahankan ID pemilik asli saat duplikat Spatial Join <small>(cocokkan <code>NIB</code> &amp; <code>NIB_1</code>)</small></span>
-        </label>
-      </div>
-
-      <div class="action-bar">
-        <div id="optionHint" class="file-size"></div>
-        <button type="button" id="btnConvert" class="btn btn-primary btn-lg">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="16 3 21 3 21 8"></polyline>
-            <line x1="4" y1="20" x2="21" y2="3"></line>
-            <polyline points="21 16 21 21 16 21"></polyline>
-            <line x1="15" y1="15" x2="21" y2="21"></line>
-            <line x1="4" y1="4" x2="9" y2="9"></line>
-          </svg>
-          Proses &amp; Buat File ZIP
-        </button>
-      </div>
-
-      <div id="progressWrap" class="progress-wrap hidden">
-        <div id="progressText" class="progress-text">Memproses...</div>
-        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
-      </div>
-
-      <div id="convertError" class="alert alert-danger hidden" style="margin-top: 14px;"></div>
-    </section>
-
-    <!-- LANGKAH 4: HASIL & UNDUH -->
-    <section id="sectionResult" class="card hidden" aria-labelledby="step4-title">
-      <div class="card-header">
-        <h2 class="step-heading" id="step4-title">
-          <span class="step-badge">4</span>
-          File Siap Diunduh
-        </h2>
-        <button type="button" id="btnDownloadAll" class="btn btn-success btn-sm hidden">Unduh Kedua ZIP</button>
-      </div>
-
-      <div id="resultSummary" class="alert alert-success"></div>
-
-      <div id="downloadsGrid" class="downloads-grid"></div>
-
-      <details id="changesDetails" class="hidden">
-        <summary>Contoh baris yang ID-nya diperbaiki (maks. 10 baris)</summary>
-        <div class="table-scroll">
-          <table id="changesTable"></table>
-        </div>
-      </details>
-
-      <div class="guide-box">
-        <strong>Ingat urutan unggah di Geoportal IGT:</strong>
-        <ol>
-          <li>Unggah <code>*_baseline.zip</code> dulu ke <strong>BASELINE BIDANG TANAH</strong> via <strong>ikon awan hijau (Upload Batch SHP)</strong> di menu <em>Master Data IGT → Baseline</em>.</li>
-          <li>Setelah baseline berhasil, unggah <code>*_no_geom.zip</code> di menu <strong>Kompilasi Data</strong> (lihat panduan lengkap &amp; gambar di bawah).</li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- PANDUAN SINGKAT UNGGAH KE GEOPORTAL -->
-    <section id="sectionGuide" class="card" aria-labelledby="guide-title">
-      <div class="card-header">
-        <h2 class="step-heading" id="guide-title">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          Panduan Unggah ke Geoportal IGT
-        </h2>
-        <span class="pill pill-info">Alur Basis Bidang</span>
-      </div>
-
-      <div class="guide-pair-grid">
-        <div class="guide-pair-card is-baseline">
-          <h3>
-            <span>1. File <code>*_baseline.zip</code></span>
-            <span class="pill pill-info">Geometri + ID Saja</span>
-          </h3>
-          <p>
-            Diunggah ke menu <strong>Master Data IGT → Baseline</strong> (Superadmin) pada baris <strong><code>BASELINE BIDANG TANAH</code></strong>. Hanya berisi <strong>poligon geometri dan kolom <code>ID</code> unik</strong> (tanpa atribut lain) sehingga ringan &amp; cepat diimpor.
-          </p>
-        </div>
-        <div class="guide-pair-card is-nogeom">
-          <h3>
-            <span>2. File <code>*_no_geom.zip</code></span>
-            <span class="pill pill-success">Atribut Lengkap (No-Geom)</span>
-          </h3>
-          <p>
-            Diunggah ke menu <strong>Kompilasi Data</strong> (Direktorat / Operator). Berisi <strong>seluruh tabel atribut</strong> + kolom <code>ID</code> unik yang sama persis tanpa geometri, lalu otomatis menautkan geometri dari Baseline.
-          </p>
-        </div>
-      </div>
-
-      <ol class="guide-steps">
-        <li class="guide-step-item">
-          <span class="guide-step-num">1</span>
-          <div class="guide-step-body">
-            <strong>Siapkan &amp; konversi SHP di halaman ini</strong>
-            <p>
-              Pastikan SHP bidang sudah memakai sistem koordinat <strong>WGS 84 (EPSG:4326)</strong>. Masukkan file <code>.zip</code> SHP di Langkah 1 di atas, lalu klik <strong>Proses &amp; Buat File ZIP</strong> untuk mendapatkan pasangan <code>*_baseline.zip</code> dan <code>*_no_geom.zip</code>.
-            </p>
+        <!-- 04: HASIL UNDUH -->
+        <section id="sectionResult" class="panel hidden" aria-labelledby="step4-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="step4-title">
+              <span class="step-idx">04</span>
+              Hasil Konversi
+            </h2>
+            <button type="button" id="btnDownloadAll" class="btn btn-accent btn-sm hidden">Unduh Keduanya</button>
           </div>
-        </li>
+          <div class="panel-body">
+            <div id="resultSummary" class="callout callout-ok"></div>
+            <div id="downloadsGrid" class="downloads-list"></div>
 
-        <li class="guide-step-item">
-          <span class="guide-step-num">2</span>
-          <div class="guide-step-body">
-            <strong>Unggah <code>*_baseline.zip</code> ke Baseline (Superadmin)</strong>
-            <p>
-              Buka <strong>Dashboard → Master Data IGT → Baseline</strong>. Cari baris <strong><code>BASELINE BIDANG TANAH</code></strong> lalu klik <strong>tombol ikon awan hijau (Upload Batch SHP)</strong> — <em>bukan</em> tombol <em>+ Tambah Baseline</em> — agar data bidang dari berbagai daerah tetap tergabung dalam satu baseline yang sama. Setelah selesai, klik ikon peta untuk memastikan bidang tampil.
-            </p>
-            <figure class="guide-figure">
-              <img
-                id="guideBaselineImg"
-                src="assets/img/upload-batch-baseline.jpg"
-                alt="Lokasi tombol ikon awan hijau Upload Batch SHP pada baris BASELINE BIDANG TANAH di halaman Master Data IGT - Baseline"
-                loading="lazy"
-              />
-              <figcaption>
-                Klik tombol <strong>ikon awan hijau</strong> (dilingkari hijau) pada baris <strong>BASELINE BIDANG TANAH</strong> untuk mengunggah <code>*_baseline.zip</code>. Klik gambar untuk memperbesar.
-              </figcaption>
-            </figure>
+            <details id="changesDetails" class="hidden">
+              <summary>Contoh baris yang ID-nya diperbaiki (maks. 10 baris)</summary>
+              <div class="table-scroll">
+                <table id="changesTable"></table>
+              </div>
+            </details>
           </div>
-        </li>
+        </section>
+      </main>
 
-        <li class="guide-step-item">
-          <span class="guide-step-num">3</span>
-          <div class="guide-step-body">
-            <strong>Unggah <code>*_no_geom.zip</code> di Kompilasi Data (Direktorat / Operator)</strong>
-            <p>
-              Buka menu <strong>Kompilasi Data</strong> → pilih IGT <strong>Bidang Tanah</strong> (atau IGT berbasis bidang terkait) → pada kolom file SHP unggah file <strong><code>*_no_geom.zip</code></strong> → lengkapi metadata &amp; SLD lalu kirim. Karena <code>ID</code> bidang di <code>*_no_geom.zip</code> 100% sama dengan <code>*_baseline.zip</code>, sistem akan mencocokkan seluruh bidang secara otomatis.
-            </p>
+      <!-- KOLOM KANAN: PANDUAN UNGGAH -->
+      <aside class="guide-col" aria-labelledby="guide-title">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="guide-title">Panduan Unggah</h2>
+            <span class="tag">Basis Bidang</span>
           </div>
-        </li>
-      </ol>
-    </section>
-  </main>
+          <div class="panel-body">
+            <div class="file-map">
+              <div class="file-map-row">
+                <div class="file-map-head">
+                  <code>*_baseline.zip</code>
+                  <span class="tag">Geometri + ID</span>
+                </div>
+                <p>Diunggah ke <strong>Baseline</strong> (Superadmin) pada <code>BASELINE BIDANG TANAH</code>.</p>
+              </div>
+              <div class="file-map-row">
+                <div class="file-map-head">
+                  <code>*_no_geom.zip</code>
+                  <span class="tag tag-ok">Atribut Saja</span>
+                </div>
+                <p>Diunggah ke <strong>Kompilasi Data</strong> (Direktorat / Operator).</p>
+              </div>
+            </div>
+
+            <ol class="guide-timeline">
+              <li class="guide-step" data-step="01">
+                <strong>Konversi SHP di panel kiri</strong>
+                <p>Pastikan SHP sudah <strong>WGS 84 (EPSG:4326)</strong>, pilih ZIP, lalu unduh <code>*_baseline.zip</code> dan <code>*_no_geom.zip</code>.</p>
+              </li>
+
+              <li class="guide-step" data-step="02">
+                <strong>Upload <code>*_baseline.zip</code> ke Baseline</strong>
+                <p>
+                  Buka <strong>Master Data IGT → Baseline</strong>. Pada baris <strong><code>BASELINE BIDANG TANAH</code></strong>, klik <strong>ikon awan hijau (Upload Batch SHP)</strong> — bukan <em>+ Tambah Baseline</em> — agar semua daerah berada di satu baseline.
+                </p>
+                <figure class="guide-figure">
+                  <img
+                    id="guideBaselineImg"
+                    src="assets/img/upload-batch-baseline.jpg"
+                    alt="Lokasi tombol ikon awan hijau Upload Batch SHP pada baris BASELINE BIDANG TANAH"
+                    loading="lazy"
+                  />
+                  <figcaption>Klik tombol yang dilingkari hijau untuk unggah <code>*_baseline.zip</code>. Klik gambar untuk memperbesar.</figcaption>
+                </figure>
+              </li>
+
+              <li class="guide-step" data-step="03">
+                <strong>Upload <code>*_no_geom.zip</code> di Kompilasi Data</strong>
+                <p>
+                  Buka <strong>Kompilasi Data</strong> → pilih IGT <strong>Bidang Tanah</strong> → unggah <code>*_no_geom.zip</code>, lengkapi metadata &amp; SLD, lalu kirim. Geometri otomatis tertaut dari Baseline lewat <code>ID</code> yang sama.
+                </p>
+              </li>
+            </ol>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Konversi Bidang · Geoportal IGT-PR</span>
+    <span>Pemrosesan 100% lokal (JSZip + binary DBF/SHP)</span>
+  </footer>
 
   <div id="imgLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Perbesar gambar panduan">
     <img id="imgLightboxTarget" src="" alt="Perbesar gambar panduan" />
   </div>
-
-  <footer class="footer">
-    Konversi Bidang — Geoportal IGT-PR. Berjalan sepenuhnya lokal di browser Anda (JSZip + binary DBF/SHP).
-  </footer>
 
   <script src="assets/jszip.min.js"></script>
   <script src="assets/shp-engine.js"></script>
