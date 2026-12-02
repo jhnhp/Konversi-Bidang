@@ -32,3 +32,39 @@ Alat bantu web untuk menyiapkan data Shapefile (`.zip`) **IGT berbasis Bidang** 
 2. Pilih IGT **Bidang Tanah** (atau IGT berbasis bidang terkait).
 3. Pada kolom file SHP, unggah **`*_no_geom.zip`**, lalu lengkapi metadata & SLD dan kirim pengajuan seperti biasa.
 4. Geometri bidang akan otomatis ditautkan dari `BASELINE BIDANG TANAH` berdasarkan `ID` unik yang identik.
+
+---
+
+## Cek Wilayah — `WADMPR` / `WADMKK` (`wilayah.html`)
+
+Halaman kedua untuk memastikan nama provinsi (`WADMPR`) dan kabupaten/kota (`WADMKK`) **persis sama** dengan tabel acuan wilayah Geoportal (`wilayah_kabupaten_kotas`, 38 provinsi · 514 kabupaten/kota).
+
+1. Buka **Cek Wilayah** (tombol di bilah atas, atau `wilayah.html`) lalu pilih ZIP SHP.
+2. Setiap kombinasi unik `WADMPR` + `WADMKK` diberi status:
+   * **Sesuai** — sama persis dengan tabel.
+   * **Perbaiki** — pasti cocok setelah dirapikan; saran langsung dipakai.
+   * **Periksa** — saran dari kemiripan nama atau kab/kota terdaftar di provinsi lain; cek dulu.
+   * **Beda provinsi** — `WADMKK` terdaftar di provinsi lain dari `WADMPR` yang ditulis (mis. `Papua` + `Merauke` → `Papua Selatan`). Saran default mengganti provinsi; bila justru kab/kotanya yang salah, ganti lewat **Ubah**. Punya saringan sendiri.
+   * **Tak dikenali / Kosong** — pilih manual lewat **Pilih manual**, atau biarkan.
+3. Klik **Terapkan & Unduh ZIP** → `<layer>_wilayah.zip` berisi semua file layer asli; hanya kolom `WADMPR`/`WADMKK` di `.dbf` yang diubah (kolom dilebarkan otomatis bila nama baru lebih panjang). **Laporan CSV** berisi daftar perubahan.
+4. Lanjutkan ZIP hasilnya ke **Konversi Bidang** bila perlu ID unik / `no_geom`.
+
+**Daftar Wilayah Acuan** (panel di bawah, bisa dipakai tanpa SHP): telusuri tab **Kab/Kota** (514) atau **Provinsi** (38), saring per provinsi dan jenis (Kabupaten/Kota), lalu cari dengan bebas — awalan (`Kab.`, `Kota Administrasi`, `Provinsi`), singkatan (`DIY`, `Kalbar`), huruf besar/kecil, dan salah ketik tetap ditemukan. Teks yang diketik juga langsung diberi **penulisan yang benar** menurut tabel, lengkap dengan tombol **Salin**.
+
+Aturan yang paling sering dilanggar:
+
+| Salah | Benar |
+| --- | --- |
+| `Provinsi Sumatera Selatan` | `Sumatera Selatan` |
+| `Kabupaten Musi Rawas Utara` / `Kab. Musi Rawas Utara` | `Musi Rawas Utara` (hanya **kota** yang diberi awalan) |
+| `Palembang` | `Kota Palembang` |
+| `Kota Administrasi Jakarta Barat` / `Kota Jakarta Barat` | `Kota Adm. Jakarta Barat` |
+| `Kepulauan Seribu` | `Adm. Kep. Seribu` |
+| `DIY` · `KOTA YOGYAKARTA` | `Daerah Istimewa Yogyakarta` · `Kota Yogyakarta` |
+
+### Memperbarui tabel acuan
+
+```bash
+python3 scripts/build-wilayah-ref.py /path/ke/wilayah_kabupaten_kotas.xlsx   # menulis ulang assets/wilayah-ref.js
+node test/verify-wilayah.mjs                                                # uji pencocokan + ujung ke ujung (butuh GDAL)
+```

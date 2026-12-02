@@ -736,6 +736,101 @@
   }
 
   /**
+   * Rewrites selected existing Character (C) columns of a DBF.
+   * updates: [{ field, values }] where `field` comes from parseDbf().fields and
+   * `values[i]` is the new ASCII string for row i, or null/undefined to keep the
+   * original bytes untouched. Columns are widened (max 254) only when a new
+   * value does not fit; every other byte of the table is preserved verbatim.
+   */
+  function rewriteDbfColumns(origDbfBytes, parsedDbf, updates) {
+    const plan = new Map();
+    for (const u of updates) {
+      if (!u || !u.field) continue;
+      if (u.field.type !== "C") {
+        throw new Error(`Kolom ${u.field.name} bertipe ${u.field.type}, bukan teks (C).`);
+      }
+      let maxLen = 0;
+      for (let i = 0; i < parsedDbf.numRecords; i++) {
+        const v = u.values[i];
+        if (v != null && v.length > maxLen) maxLen = v.length;
+      }
+      if (maxLen > 254) {
+        throw new Error(`Nilai baru untuk kolom ${u.field.name} melebihi 254 karakter.`);
+      }
+      plan.set(u.field, { values: u.values, length: Math.max(u.field.length, maxLen) });
+    }
+
+    const now = new Date();
+    const stampDate = (out) => {
+      out[1] = (now.getFullYear() - 1900) & 0xff;
+      out[2] = (now.getMonth() + 1) & 0xff;
+      out[3] = now.getDate() & 0xff;
+    };
+
+    const needsWiden = [...plan.entries()].some(([f, p]) => p.length > f.length);
+
+    if (!needsWiden) {
+      const out = new Uint8Array(origDbfBytes.byteLength);
+      out.set(origDbfBytes);
+      stampDate(out);
+      for (const [f, p] of plan.entries()) {
+        for (let i = 0; i < parsedDbf.numRecords; i++) {
+          const v = p.values[i];
+          if (v == null) continue;
+          const recStart = parsedDbf.headerLength + i * parsedDbf.recordLength;
+          writeAsciiPadded(out, recStart + f.offset, v, f.length);
+        }
+      }
+      return out;
+    }
+
+    const newFields = parsedDbf.fields.map((f) => {
+      const p = plan.get(f);
+      return { src: f, length: p ? p.length : f.length, plan: p || null };
+    });
+    const newHeaderLength = 32 + newFields.length * 32 + 1;
+    let newRecordLength = 1;
+    for (const nf of newFields) {
+      nf.newOffset = newRecordLength;
+      newRecordLength += nf.length;
+    }
+    const totalSize = newHeaderLength + parsedDbf.numRecords * newRecordLength + 1;
+    const out = new Uint8Array(totalSize);
+    const outView = new DataView(out.buffer);
+
+    out.set(origDbfBytes.subarray(0, 32), 0);
+    stampDate(out);
+    outView.setUint32(4, parsedDbf.numRecords, true);
+    outView.setUint16(8, newHeaderLength, true);
+    outView.setUint16(10, newRecordLength, true);
+
+    newFields.forEach((nf, idx) => {
+      const pos = 32 + idx * 32;
+      out.set(origDbfBytes.subarray(nf.src.descriptorOffset, nf.src.descriptorOffset + 32), pos);
+      out[pos + 16] = nf.length & 0xff;
+    });
+    out[newHeaderLength - 1] = 0x0d;
+
+    for (let i = 0; i < parsedDbf.numRecords; i++) {
+      const srcRec = parsedDbf.headerLength + i * parsedDbf.recordLength;
+      const dstRec = newHeaderLength + i * newRecordLength;
+      out[dstRec] = srcRec < origDbfBytes.byteLength ? origDbfBytes[srcRec] : 0x20;
+      for (const nf of newFields) {
+        const v = nf.plan ? nf.plan.values[i] : null;
+        if (v != null) {
+          writeAsciiPadded(out, dstRec + nf.newOffset, v, nf.length);
+        } else {
+          const s = srcRec + nf.src.offset;
+          out.set(origDbfBytes.subarray(s, s + nf.src.length), dstRec + nf.newOffset);
+          out.fill(0x20, dstRec + nf.newOffset + nf.src.length, dstRec + nf.newOffset + nf.length);
+        }
+      }
+    }
+    out[totalSize - 1] = 0x1a;
+    return out;
+  }
+
+  /**
    * Builds a minimal dBASE III (.dbf) containing ONLY the unique ID column,
    * making *_baseline.zip drastically smaller and faster to import into baseline_features.
    */
@@ -948,6 +1043,7 @@
     buildOutputZips,
     parseDbf,
     writeDbfWithColumn,
+    rewriteDbfColumns,
     writeIdOnlyDbf,
     buildNullShapeFiles,
     planUniqueIds,

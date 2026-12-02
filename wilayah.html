@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cek Wilayah WADMPR/WADMKK — Geoportal IGT-PR</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">
+          <span class="brand-square" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          Cek Wilayah
+        </span>
+        <span class="brand-tag">IGT-PR · Utilitas SHP</span>
+      </div>
+      <nav class="tool-nav" aria-label="Pilih alat">
+        <a href="index.html">Konversi Bidang</a>
+        <a href="wilayah.html" aria-current="page">Cek Wilayah</a>
+      </nav>
+      <div class="local-status" title="Seluruh pemrosesan dilakukan di memori browser Anda tanpa mengirim data ke server.">
+        <span class="status-dot" aria-hidden="true"></span>
+        100% lokal di browser · 0 byte keluar
+      </div>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="hero">
+      <h1>Cek &amp; Perbaiki <code>WADMPR</code> / <code>WADMKK</code></h1>
+      <p>
+        Cocokkan nama provinsi dan kabupaten/kota pada SHP dengan tabel acuan wilayah Geoportal. Lihat mana yang sudah sesuai, mana yang belum, beserta saran nama yang seharusnya — lalu unduh SHP yang sudah dikoreksi.
+        Hanya ingin mencari nama yang benar? Buka <a href="#daftar-acuan" class="hero-link">daftar wilayah acuan</a>.
+      </p>
+    </div>
+
+    <div class="workbench">
+      <main class="work-col">
+        <!-- 01: PILIH FILE -->
+        <section class="panel" aria-labelledby="w1-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="w1-title">
+              <span class="step-idx">01</span>
+              Sumber Shapefile (.zip)
+            </h2>
+            <span class="tag">Kolom WADMPR · WADMKK</span>
+          </div>
+          <div class="panel-body">
+            <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Pilih atau tarik file ZIP SHP ke sini">
+              <div class="dropzone-row">
+                <div class="dropzone-copy">
+                  <p class="dropzone-title">Tarik file <code>.zip</code> SHP ke sini</p>
+                  <p class="dropzone-hint">Berisi tepat 1 layer dengan kolom <code>WADMPR</code> dan/atau <code>WADMKK</code>.</p>
+                </div>
+                <button type="button" id="btnPickFile" class="btn btn-primary">Pilih File ZIP</button>
+              </div>
+              <div class="dropzone-foot">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span><strong>Bukan upload server</strong> — file dibaca dan dikoreksi langsung di memori komputer Anda.</span>
+              </div>
+              <input type="file" id="fileInput" accept=".zip,application/zip" class="hidden" />
+            </div>
+
+            <div id="fileSelectedBar" class="file-selected-bar hidden">
+              <div class="file-meta">
+                <span id="selectedFileName" class="file-name"></span>
+                <span id="selectedFileSize" class="file-size"></span>
+              </div>
+              <button type="button" id="btnReset" class="btn btn-outline btn-sm">Ganti File</button>
+            </div>
+
+            <div id="inspectError" class="callout callout-danger hidden" style="margin-top: 12px;"></div>
+          </div>
+        </section>
+
+        <!-- 02: HASIL PEMERIKSAAN -->
+        <section id="sectionCheck" class="panel hidden" aria-labelledby="w2-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="w2-title">
+              <span class="step-idx">02</span>
+              Hasil Pemeriksaan Wilayah
+            </h2>
+            <span id="checkBadge" class="tag"></span>
+          </div>
+          <div class="panel-body">
+            <div class="telemetry-strip">
+              <div class="telemetry-cell">
+                <div class="metric-label">Bidang</div>
+                <div id="mRows" class="metric-value">-</div>
+                <div id="mRowsSub" class="metric-sub">-</div>
+              </div>
+              <div class="telemetry-cell">
+                <div class="metric-label">Sudah sesuai</div>
+                <div id="mOk" class="metric-value">-</div>
+                <div id="mOkSub" class="metric-sub">-</div>
+              </div>
+              <div class="telemetry-cell">
+                <div class="metric-label">Ada saran</div>
+                <div id="mFix" class="metric-value">-</div>
+                <div id="mFixSub" class="metric-sub">-</div>
+              </div>
+              <div class="telemetry-cell">
+                <div class="metric-label">Tak dikenali</div>
+                <div id="mUnknown" class="metric-value">-</div>
+                <div id="mUnknownSub" class="metric-sub">-</div>
+              </div>
+            </div>
+
+            <div id="checkAlerts"></div>
+
+            <div class="wil-toolbar">
+              <div class="seg" role="tablist" aria-label="Saring kombinasi">
+                <button type="button" class="seg-btn" data-filter="todo" role="tab">Perlu tindakan <span id="cntTodo" class="seg-count">0</span></button>
+                <button type="button" class="seg-btn hidden" id="segBeda" data-filter="beda" role="tab">Beda provinsi <span id="cntBeda" class="seg-count">0</span></button>
+                <button type="button" class="seg-btn" data-filter="ok" role="tab">Sudah sesuai <span id="cntOk" class="seg-count">0</span></button>
+                <button type="button" class="seg-btn" data-filter="all" role="tab">Semua <span id="cntAll" class="seg-count">0</span></button>
+              </div>
+              <span class="file-size">Satu baris = satu kombinasi nilai unik</span>
+            </div>
+
+            <div class="table-scroll wil-scroll">
+              <table id="comboTable" class="wil-table">
+                <thead>
+                  <tr>
+                    <th>Bidang</th>
+                    <th>Nilai di SHP</th>
+                    <th>Seharusnya (tabel acuan)</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="comboBody"></tbody>
+              </table>
+              <div id="comboEmpty" class="wil-empty hidden">Tidak ada kombinasi pada saringan ini.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03: UNDUH -->
+        <section id="sectionOutput" class="panel hidden" aria-labelledby="w3-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="w3-title">
+              <span class="step-idx">03</span>
+              Terapkan &amp; Unduh
+            </h2>
+          </div>
+          <div class="panel-body">
+            <div class="action-bar">
+              <div id="applyHint" class="file-size"></div>
+              <div class="btn-row">
+                <button type="button" id="btnCsv" class="btn btn-outline">Laporan CSV</button>
+                <button type="button" id="btnApply" class="btn btn-primary btn-lg">Terapkan &amp; Unduh ZIP</button>
+              </div>
+            </div>
+            <div id="applyError" class="callout callout-danger hidden" style="margin-top: 12px;"></div>
+            <div id="applyResult" class="callout callout-ok hidden" style="margin-top: 12px;"></div>
+          </div>
+        </section>
+
+        <!-- DAFTAR ACUAN -->
+        <section id="daftar-acuan" class="panel" aria-labelledby="ref-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="ref-title">Daftar Wilayah Acuan</h2>
+            <div class="seg" role="tablist" aria-label="Jenis daftar">
+              <button type="button" class="seg-btn ref-tab is-active" data-tab="kab" role="tab" aria-selected="true">Kab/Kota <span id="cntTabKab" class="seg-count">0</span></button>
+              <button type="button" class="seg-btn ref-tab" data-tab="prov" role="tab" aria-selected="false">Provinsi <span id="cntTabProv" class="seg-count">0</span></button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="lookup-bar">
+              <input type="search" id="refSearch" class="search-input" autocomplete="off" spellcheck="false"
+                placeholder="Cari… mis. kab musi rawas, jakarta barat, DIY, padangsidimpuan" aria-label="Cari nama wilayah" />
+              <select id="refProv" class="filter-select" aria-label="Saring provinsi"></select>
+            </div>
+            <div class="lookup-bar lookup-bar-sub">
+              <div class="seg" id="refJenis" role="radiogroup" aria-label="Saring jenis">
+                <button type="button" class="seg-btn is-active" data-jenis="">Semua</button>
+                <button type="button" class="seg-btn" data-jenis="kab">Kabupaten</button>
+                <button type="button" class="seg-btn" data-jenis="kota">Kota</button>
+              </div>
+              <span id="refCount" class="file-size"></span>
+            </div>
+
+            <div id="refSaran" class="callout hidden"></div>
+
+            <div class="table-scroll wil-scroll ref-scroll">
+              <table class="wil-table ref-table">
+                <thead id="refHead"></thead>
+                <tbody id="refBody"></tbody>
+              </table>
+              <div id="refEmpty" class="wil-empty hidden">Tidak ada wilayah yang cocok.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- KOLOM KANAN: ATURAN -->
+      <aside class="guide-col" aria-labelledby="rule-title">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="rule-title">Aturan Penulisan</h2>
+            <span id="refTag" class="tag">Tabel acuan</span>
+          </div>
+          <div class="panel-body">
+            <ol class="guide-timeline">
+              <li class="guide-step" data-step="01">
+                <strong>Provinsi tanpa kata “Provinsi”</strong>
+                <div class="rule-pair">
+                  <span class="rule-bad">Provinsi Sumatera Selatan</span>
+                  <span class="rule-good">Sumatera Selatan</span>
+                </div>
+              </li>
+              <li class="guide-step" data-step="02">
+                <strong>Kabupaten tanpa kata “Kabupaten”</strong>
+                <p>Hanya <strong>kota</strong> yang diberi awalan. Nama polos selalu berarti kabupaten.</p>
+                <div class="rule-pair">
+                  <span class="rule-bad">Kabupaten Musi Rawas Utara</span>
+                  <span class="rule-good">Musi Rawas Utara</span>
+                </div>
+                <div class="rule-pair">
+                  <span class="rule-bad">Palembang</span>
+                  <span class="rule-good">Kota Palembang</span>
+                </div>
+              </li>
+              <li class="guide-step" data-step="03">
+                <strong>DKI Jakarta: “Kota Adm.”</strong>
+                <div class="rule-pair">
+                  <span class="rule-bad">Kota Administrasi Jakarta Barat</span>
+                  <span class="rule-good">Kota Adm. Jakarta Barat</span>
+                </div>
+                <div class="rule-pair">
+                  <span class="rule-bad">Kepulauan Seribu</span>
+                  <span class="rule-good">Adm. Kep. Seribu</span>
+                </div>
+              </li>
+              <li class="guide-step" data-step="04">
+                <strong>Ejaan &amp; huruf persis tabel</strong>
+                <div class="rule-pair">
+                  <span class="rule-bad">DIY · KOTA YOGYAKARTA</span>
+                  <span class="rule-good">Daerah Istimewa Yogyakarta · Kota Yogyakarta</span>
+                </div>
+              </li>
+            </ol>
+
+            <div class="status-legend">
+              <div><span class="tag tag-ok">Sesuai</span> sama persis dengan tabel.</div>
+              <div><span class="tag tag-fix">Perbaiki</span> pasti cocok setelah dirapikan — saran langsung dipakai.</div>
+              <div><span class="tag tag-warn">Periksa</span> saran dari kemiripan / beda provinsi — cek sebelum unduh.</div>
+              <div><span class="tag tag-danger">Tak dikenali</span> pilih manual, atau biarkan.</div>
+            </div>
+
+            <p class="guide-note">
+              Setelah wilayah benar, lanjutkan ZIP hasilnya ke <a href="index.html">Konversi Bidang</a> untuk ID unik &amp; file <code>no_geom</code>.
+            </p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Cek Wilayah · Geoportal IGT-PR</span>
+    <span id="footRef">Acuan: wilayah_kabupaten_kotas</span>
+  </footer>
+
+  <script src="assets/jszip.min.js"></script>
+  <script src="assets/shp-engine.js"></script>
+  <script src="assets/wilayah-ref.js"></script>
+  <script src="assets/wilayah-engine.js"></script>
+  <script src="assets/wilayah-app.js"></script>
+  <script src="assets/wilayah-daftar.js"></script>
+</body>
+</html>
