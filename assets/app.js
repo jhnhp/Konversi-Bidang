@@ -519,4 +519,23 @@
   optNoGeom.addEventListener("change", updateOptionState);
 
   btnConvert.addEventListener("click", runConversion);
+
+  // Lightbox perbesar gambar panduan
+  const guideBaselineImg = document.getElementById("guideBaselineImg");
+  const imgLightbox = document.getElementById("imgLightbox");
+  const imgLightboxTarget = document.getElementById("imgLightboxTarget");
+  if (guideBaselineImg && imgLightbox && imgLightboxTarget) {
+    guideBaselineImg.addEventListener("click", () => {
+      imgLightboxTarget.src = guideBaselineImg.src;
+      imgLightbox.classList.remove("hidden");
+    });
+    imgLightbox.addEventListener("click", () => {
+      imgLightbox.classList.add("hidden");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !imgLightbox.classList.contains("hidden")) {
+        imgLightbox.classList.add("hidden");
+      }
+    });
+  }
 })();

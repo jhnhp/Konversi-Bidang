@@ -622,6 +622,131 @@ td.mono {
   margin-bottom: 4px;
 }
 
+.guide-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.guide-pair-card {
+  padding: 13px 15px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 0.86rem;
+}
+
+.guide-pair-card.is-baseline {
+  border-color: var(--primary-border);
+  background: #f8fbff;
+}
+
+.guide-pair-card.is-nogeom {
+  border-color: var(--success-border);
+  background: #f5fdf9;
+}
+
+.guide-pair-card h3 {
+  margin: 0 0 6px;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guide-pair-card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-step-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.guide-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.guide-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-step-body p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+.guide-figure {
+  margin: 12px 0 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.guide-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.guide-figure figcaption {
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  background: var(--surface-muted);
+  border-top: 1px solid var(--border);
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  cursor: zoom-out;
+}
+
+.lightbox img {
+  max-width: 96vw;
+  max-height: 92vh;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  background: #ffffff;
+}
+
 .footer {
   max-width: 980px;
   margin: 0 auto 36px;
@@ -640,7 +765,8 @@ td.mono {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .option-grid,
-  .downloads-grid {
+  .downloads-grid,
+  .guide-pair-grid {
     grid-template-columns: 1fr;
   }
   .card {

@@ -213,14 +213,97 @@
       </details>
 
       <div class="guide-box">
-        <strong>Urutan unggah di Geoportal IGT:</strong>
+        <strong>Ingat urutan unggah di Geoportal IGT:</strong>
         <ol>
-          <li>Login Superadmin → menu <strong>Master Data IGT → Baseline</strong> → unggah <code>*_baseline.zip</code> (sebagai batch ke baseline yang aktif atau baseline baru), lalu pastikan baseline terpasang pada IGT terkait di <strong>Master Data IGT → Layer IGT</strong>.</li>
-          <li>Login Operator/Direktorat → menu <strong>Kompilasi Data</strong> → unggah <code>*_no_geom.zip</code> (geometri akan otomatis ditautkan dari baseline lewat ID bidang yang sama).</li>
+          <li>Unggah <code>*_baseline.zip</code> dulu ke <strong>BASELINE BIDANG TANAH</strong> via <strong>ikon awan hijau (Upload Batch SHP)</strong> di menu <em>Master Data IGT → Baseline</em>.</li>
+          <li>Setelah baseline berhasil, unggah <code>*_no_geom.zip</code> di menu <strong>Kompilasi Data</strong> (lihat panduan lengkap &amp; gambar di bawah).</li>
         </ol>
       </div>
     </section>
+
+    <!-- PANDUAN SINGKAT UNGGAH KE GEOPORTAL -->
+    <section id="sectionGuide" class="card" aria-labelledby="guide-title">
+      <div class="card-header">
+        <h2 class="step-heading" id="guide-title">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          Panduan Unggah ke Geoportal IGT
+        </h2>
+        <span class="pill pill-info">Alur Basis Bidang</span>
+      </div>
+
+      <div class="guide-pair-grid">
+        <div class="guide-pair-card is-baseline">
+          <h3>
+            <span>1. File <code>*_baseline.zip</code></span>
+            <span class="pill pill-info">Ada Geometri</span>
+          </h3>
+          <p>
+            Diunggah ke menu <strong>Master Data IGT → Baseline</strong> (Superadmin) pada baris <strong><code>BASELINE BIDANG TANAH</code></strong>. Berisi poligon bidang lengkap dengan <code>ID</code> unik sebagai acuan geometri.
+          </p>
+        </div>
+        <div class="guide-pair-card is-nogeom">
+          <h3>
+            <span>2. File <code>*_no_geom.zip</code></span>
+            <span class="pill pill-success">Tanpa Geometri</span>
+          </h3>
+          <p>
+            Diunggah ke menu <strong>Kompilasi Data</strong> (Direktorat / Operator). Hanya berisi tabel atribut dengan <code>ID</code> unik yang sama persis, sehingga jauh lebih ringan dan otomatis mengambil geometri dari Baseline.
+          </p>
+        </div>
+      </div>
+
+      <ol class="guide-steps">
+        <li class="guide-step-item">
+          <span class="guide-step-num">1</span>
+          <div class="guide-step-body">
+            <strong>Siapkan &amp; konversi SHP di halaman ini</strong>
+            <p>
+              Pastikan SHP bidang sudah memakai sistem koordinat <strong>WGS 84 (EPSG:4326)</strong>. Masukkan file <code>.zip</code> SHP di Langkah 1 di atas, lalu klik <strong>Proses &amp; Buat File ZIP</strong> untuk mendapatkan pasangan <code>*_baseline.zip</code> dan <code>*_no_geom.zip</code>.
+            </p>
+          </div>
+        </li>
+
+        <li class="guide-step-item">
+          <span class="guide-step-num">2</span>
+          <div class="guide-step-body">
+            <strong>Unggah <code>*_baseline.zip</code> ke Baseline (Superadmin)</strong>
+            <p>
+              Buka <strong>Dashboard → Master Data IGT → Baseline</strong>. Cari baris <strong><code>BASELINE BIDANG TANAH</code></strong> lalu klik <strong>tombol ikon awan hijau (Upload Batch SHP)</strong> — <em>bukan</em> tombol <em>+ Tambah Baseline</em> — agar data bidang dari berbagai daerah tetap tergabung dalam satu baseline yang sama. Setelah selesai, klik ikon peta untuk memastikan bidang tampil.
+            </p>
+            <figure class="guide-figure">
+              <img
+                id="guideBaselineImg"
+                src="assets/img/upload-batch-baseline.jpg"
+                alt="Lokasi tombol ikon awan hijau Upload Batch SHP pada baris BASELINE BIDANG TANAH di halaman Master Data IGT - Baseline"
+                loading="lazy"
+              />
+              <figcaption>
+                Klik tombol <strong>ikon awan hijau</strong> (dilingkari hijau) pada baris <strong>BASELINE BIDANG TANAH</strong> untuk mengunggah <code>*_baseline.zip</code>. Klik gambar untuk memperbesar.
+              </figcaption>
+            </figure>
+          </div>
+        </li>
+
+        <li class="guide-step-item">
+          <span class="guide-step-num">3</span>
+          <div class="guide-step-body">
+            <strong>Unggah <code>*_no_geom.zip</code> di Kompilasi Data (Direktorat / Operator)</strong>
+            <p>
+              Buka menu <strong>Kompilasi Data</strong> → pilih IGT <strong>Bidang Tanah</strong> (atau IGT berbasis bidang terkait) → pada kolom file SHP unggah file <strong><code>*_no_geom.zip</code></strong> → lengkapi metadata &amp; SLD lalu kirim. Karena <code>ID</code> bidang di <code>*_no_geom.zip</code> 100% sama dengan <code>*_baseline.zip</code>, sistem akan mencocokkan seluruh bidang secara otomatis.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </section>
   </main>
+
+  <div id="imgLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Perbesar gambar panduan">
+    <img id="imgLightboxTarget" src="" alt="Perbesar gambar panduan" />
+  </div>
 
   <footer class="footer">
     Konversi Bidang — Geoportal IGT-PR. Berjalan sepenuhnya lokal di browser Anda (JSZip + binary DBF/SHP).
