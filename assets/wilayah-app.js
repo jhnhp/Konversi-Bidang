@@ -380,7 +380,7 @@
       applyResult.innerHTML = `<div class="callout-title">Selesai — ${fmt(out.rowsChanged)} bidang dikoreksi</div>
         <div><code>${esc(out.fileName)}</code> (${formatBytes(out.size)}) berisi semua file layer asli; hanya kolom <code>${esc(
           [analysis.fieldPr, analysis.fieldKk].filter(Boolean).join("</code> dan <code>")
-        )}</code> di <code>.dbf</code> yang diubah. Lanjutkan ke <a href="index.html">Konversi Bidang</a> bila perlu.</div>`;
+        )}</code> di <code>.dbf</code> yang diubah. Lanjutkan ke <a href="konversi-bidang.html">Konversi Bidang</a> bila perlu.</div>`;
       applyResult.classList.remove("hidden");
     } catch (err) {
       applyError.innerHTML = `<div class="callout-title">Gagal membuat ZIP</div><div>${esc(
