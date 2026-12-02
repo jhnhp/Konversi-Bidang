@@ -703,9 +703,9 @@ code {
 
 .download-filename {
   font-family: var(--mono);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--ink-2);
-  word-break: break-all;
+  overflow-wrap: anywhere;
   margin-bottom: 4px;
 }
 
@@ -749,7 +749,7 @@ table {
 
 th,
 td {
-  padding: 7px 10px;
+  padding: 6px 8px;
   text-align: left;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
@@ -758,7 +758,7 @@ td {
 th {
   background: var(--surface-tint);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 600;
   color: var(--ink-3);
 }
@@ -766,7 +766,7 @@ th {
 td.mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.74rem;
+  font-size: 0.7rem;
 }
 
 .columns-list {
@@ -856,11 +856,17 @@ td.mono {
   color: var(--accent);
 }
 
-.guide-step strong {
+.guide-step > strong {
   display: block;
   color: var(--ink);
-  margin-bottom: 2px;
+  margin-bottom: 3px;
   font-size: 0.84rem;
+}
+
+.guide-step p strong {
+  display: inline;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .guide-step p {
